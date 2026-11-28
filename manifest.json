@@ -1,22 +1,22 @@
 {
-  "name": "Monitoring Operasional MBCS AMP",
+  "name": "MBCS AMP — Monitoring Operasional",
   "short_name": "MBCS AMP",
-  "description": "Aplikasi Absensi, Radar Korlap & Monitoring Operasional PT. Ardina Mulya Perkasa",
+  "description": "Sistem Monitoring Operasional & Absensi GPS PT. Ardina Mulya Perkasa",
   "start_url": "/amp-monitoring/",
   "scope": "/amp-monitoring/",
   "display": "standalone",
-  "orientation": "portrait-primary",
+  "orientation": "portrait",
   "background_color": "#0b1f44",
   "theme_color": "#0b1f44",
   "icons": [
     {
-      "src": "icon-192.png",
+      "src": "https://soheh1208-cmyk.github.io/amp-monitoring/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any maskable"
     },
     {
-      "src": "icon-512.png",
+      "src": "https://soheh1208-cmyk.github.io/amp-monitoring/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
