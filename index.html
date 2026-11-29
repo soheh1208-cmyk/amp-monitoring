@@ -1315,7 +1315,7 @@
       const client = ensureSupabaseClient();
       if (!client) { setSupabaseStatusText("Status Sinkronisasi Cloud & GPS: <strong>Lokal saja</strong> (Supabase URL/Key belum diisi di Modul 8)."); return; }
       lastCloudPushMs = nowMs;
-      const payload = { korlap_id: activeUser.id, korlap_name: activeUser.name, area: activeUser.area, lat: Number(gpsObj.lat), lng: Number(gpsObj.lng), accuracy: Math.max(1, Math.round(Number(gpsObj.accuracy || 25))), address: gpsObj.address || activeUser.streetHint || activeUser.area, updated_label: gpsObj.updatedAt || new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" }) + " WIB", updated_at: new Date().toISOString() };
+      const payload = { id: activeUser.id, korlap_id: activeUser.id, korlap_name: activeUser.name, area: activeUser.area, lat: Number(gpsObj.lat), lng: Number(gpsObj.lng), accuracy: Math.max(1, Math.round(Number(gpsObj.accuracy || 25))), address: gpsObj.address || activeUser.streetHint || activeUser.area, updated_label: gpsObj.updatedAt || new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" }) + " WIB", updated_at: new Date().toISOString() };
       try {
         const { error } = await client.from("amp_live_gps").upsert(payload, { onConflict: "korlap_id" });
         if (error) throw error;
@@ -1461,16 +1461,50 @@
       } catch (e) {}
     }
 
+    async function triggerSystemScreenNotification(title, body, tagKey = "mbcs-amp-alert") {
+      if (!mod8Prefs.screenBannerOn) return;
+      if (!("Notification" in window)) return;
+      if (Notification.permission !== "granted") return;
+
+      const opts = {
+        body,
+        icon: typeof AMP_LOGO_DATA_URI !== "undefined" ? AMP_LOGO_DATA_URI : undefined,
+        badge: typeof AMP_LOGO_DATA_URI !== "undefined" ? AMP_LOGO_DATA_URI : undefined,
+        tag: tagKey,
+        renotify: true,
+        vibrate: mod8Prefs.vibrateOn ? [180, 90, 180] : undefined,
+        data: { url: window.location.href }
+      };
+
+      try {
+        if ("serviceWorker" in navigator) {
+          const reg = await navigator.serviceWorker.getRegistration();
+          if (reg && typeof reg.showNotification === "function") {
+            await reg.showNotification(title, opts);
+            return;
+          }
+        }
+      } catch (e) {}
+
+      try {
+        new Notification(title, opts);
+      } catch (e) {}
+    }
+
     function testMod8Alert() {
       playMod8Tone(true);
-      if (mod8Prefs.screenBannerOn && "Notification" in window && Notification.permission === "granted") {
-        try {
-          new Notification("MBCS AMP", {
-            body: `Tes suara & notifikasi aktif (Volume ${mod8Prefs.volume}%).`,
-            icon: typeof AMP_LOGO_DATA_URI !== "undefined" ? AMP_LOGO_DATA_URI : undefined
-          });
-        } catch (e) {}
-      }
+      showAdminToast({
+        kategori: "TES NOTIFIKASI",
+        actorName: activeUser ? activeUser.name : "MBCS AMP",
+        area: activeUser ? activeUser.area : "Modul 8",
+        pesan: `Suara ${mod8Prefs.soundOn ? "ON" : "OFF"} • Volume ${mod8Prefs.volume}% • Banner ${mod8Prefs.screenBannerOn ? "ON" : "OFF"}`,
+        waktuLabel: new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" }) + " WIB"
+      });
+      triggerSystemScreenNotification(
+        "MBCS AMP",
+        `Tes suara & notifikasi aktif (Volume ${mod8Prefs.volume}%).`,
+        "mbcs-amp-test"
+      );
     }
 
     function checkMod8Camera() {
@@ -1538,14 +1572,11 @@
         if (playAlert) {
           playMod8Tone(false);
           showAdminToast(notif);
-          if (mod8Prefs.screenBannerOn && "Notification" in window && Notification.permission === "granted") {
-            try {
-              new Notification(`[${notif.kategori}] ${notif.actorName}`, {
-                body: `${notif.pesan} (${notif.area || "Area PLN"})`,
-                icon: AMP_LOGO_DATA_URI
-              });
-            } catch (e) {}
-          }
+          triggerSystemScreenNotification(
+            `[${notif.kategori}] ${notif.actorName}`,
+            `${notif.pesan} (${notif.area || "Area PLN"})`,
+            `amp-${notif.kategori || "info"}-${Date.now()}`
+          );
         }
       }
     }
