@@ -78,13 +78,21 @@
     .input-field-pill {
       display: flex; align-items: center; background: #ffffff;
       border: 1.5px solid #cbd5e1; border-radius: 12px;
-      padding: 0 12px; height: 46px; margin-bottom: 12px; transition: all 0.15s ease;
+      padding: 0 10px 0 12px; height: 46px; margin-bottom: 12px; transition: all 0.15s ease; gap: 4px;
     }
     .input-field-pill:focus-within { border-color: #0b1f44; background: #ffffff; box-shadow: 0 0 0 3px rgba(11, 31, 68, 0.14); }
-    .input-leading-ico { font-size: 15px; margin-right: 10px; color: #0b1f44; user-select: none; }
+    .input-leading-ico { font-size: 15px; margin-right: 6px; color: #0b1f44; user-select: none; }
     .text-input-login { flex: 1; border: none; background: transparent; font-size: 16px; font-weight: 600; color: #0f172a; outline: none; width: 100%; }
     .pin-input { flex: 1; border: none; background: transparent; font-size: 16px; font-weight: 700; letter-spacing: 2px; color: #0f172a; outline: none; width: 100%; }
     .pin-input::placeholder, .text-input-login::placeholder { letter-spacing: 0; font-weight: 500; color: #94a3b8; font-size: 13px; }
+
+    .clear-id-btn {
+      background: #f1f5f9; border: 1px solid #cbd5e1; color: #0b1f44;
+      border-radius: 8px; width: 28px; height: 28px; font-size: 16px; font-weight: 800;
+      line-height: 1; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+      flex-shrink: 0; touch-action: manipulation;
+    }
+    .clear-id-btn:hover { background: #fee2e2; color: #b91c1c; border-color: #fca5a5; }
 
     .eye-btn { background: none; border: none; cursor: pointer; font-size: 16px; color: #0b1f44; padding: 4px; min-height: 36px; min-width: 36px; touch-action: manipulation; }
 
@@ -167,6 +175,27 @@
       background: #ffffff; border-radius: 16px; padding: 13px;
       border: 1.5px solid #cbd5e1; box-shadow: 0 4px 14px rgba(6, 19, 43, 0.06); margin-bottom: 12px;
     }
+
+    .mod8-group-box {
+      border: 1.5px solid #cbd5e1; border-radius: 12px; padding: 11px;
+      background: #f8fafc; margin-bottom: 12px;
+    }
+    .mod8-group-head {
+      font-size: 12px; font-weight: 900; color: #0b1f44; margin-bottom: 8px;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .mod8-toggle-row {
+      display: flex; align-items: flex-start; gap: 8px;
+      font-size: 11.5px; color: #1e293b; margin-bottom: 8px; line-height: 1.4;
+      cursor: pointer;
+    }
+    .mod8-toggle-row input[type="checkbox"] {
+      width: 16px; height: 16px; margin-top: 2px; accent-color: #0b1f44; flex-shrink: 0;
+    }
+    .mod8-vol-slider {
+      width: 100%; accent-color: #0b1f44; cursor: pointer; height: 22px;
+    }
+
     .radar-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
     .radar-card-title, .card-title { font-size: 14px; font-weight: 900; color: #0b1f44; }
     .card-sub { font-size: 11.5px; color: #475569; margin-top: 2px; }
@@ -348,6 +377,7 @@
         <div class="input-field-pill">
           <span class="input-leading-ico">👤</span>
           <input type="text" id="usernameInput" class="text-input-login" placeholder="ID/Username" autocomplete="off" />
+          <button type="button" class="clear-id-btn" id="btnClearSavedId" title="Hapus ID tersimpan">&times;</button>
         </div>
 
         <div class="input-field-pill">
@@ -674,8 +704,58 @@
 
         <div id="mod-8" class="module-panel">
           <div class="card">
-            <div class="card-title">Modul 8 — Pengaturan Sistem &amp; Koneksi Supabase</div>
-            <div class="card-sub" style="margin-bottom:10px;">Pengaturan sistem pusat, instalasi aplikasi, dan kontrol sesi perangkat</div>
+            <div class="card-title">Modul 8 — Pengaturan Suara, Notifikasi &amp; Koneksi Supabase</div>
+            <div class="card-sub" style="margin-bottom:10px;">Sesuaikan volume bunyi notifikasi, notifikasi layar HP, kesiapan GPS/kamera, dan sinkronisasi pusat</div>
+
+            <div class="mod8-group-box">
+              <div class="mod8-group-head">
+                <span>🔊 Volume &amp; Bunyi Notifikasi</span>
+                <span id="mod8VolPercent" style="font-size:11px; color:#0b1f44;">100%</span>
+              </div>
+              <label class="mod8-toggle-row">
+                <input type="checkbox" id="mod8SoundOn" onchange="saveMod8SettingsFromUi()" />
+                <span><strong>Aktifkan Bunyi Notifikasi</strong> saat ada aktivitas masuk atau pembaruan data</span>
+              </label>
+              <div class="form-grid-2" style="margin-bottom:8px;">
+                <div class="field-group">
+                  <label>Volume Bunyi Notifikasi (0% - 100%)</label>
+                  <input type="range" id="mod8VolRange" class="mod8-vol-slider" min="0" max="100" step="5" value="100" oninput="saveMod8SettingsFromUi()" />
+                </div>
+                <div class="field-group">
+                  <label>Jenis Nada Notifikasi</label>
+                  <select id="mod8SoundPattern" onchange="saveMod8SettingsFromUi()">
+                    <option value="SIREN_ALERT">Sirine Ringkas (Jelas di Lapangan)</option>
+                    <option value="DOUBLE_CHIME">Nada Ganda Standar</option>
+                    <option value="RAPID_BEEP">Peringatan Cepat (3x)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="controls-bar" style="margin-bottom:0;">
+                <button type="button" class="btn-primary" onclick="testMod8Alert()">🔔 Tes Bunyi &amp; Notifikasi</button>
+                <span style="font-size:10.5px; color:#475569;">Naikkan juga volume Media / Notifikasi di tombol fisik HP.</span>
+              </div>
+            </div>
+
+            <div class="mod8-group-box">
+              <div class="mod8-group-head">
+                <span>📲 Notifikasi Layar &amp; Perangkat Lapangan</span>
+                <span id="mod8NotifPermBadge" class="badge-active-dots">Cek Izin...</span>
+              </div>
+              <label class="mod8-toggle-row">
+                <input type="checkbox" id="mod8ScreenBannerOn" onchange="saveMod8SettingsFromUi()" />
+                <span><strong>Notifikasi Sistem / Banner HP</strong> jika browser atau APK diizinkan menampilkan notifikasi</span>
+              </label>
+              <label class="mod8-toggle-row" style="margin-bottom:8px;">
+                <input type="checkbox" id="mod8VibrateOn" onchange="saveMod8SettingsFromUi()" />
+                <span><strong>Getar Perangkat</strong> saat notifikasi baru masuk</span>
+              </label>
+              <div class="controls-bar" style="margin-bottom:0;">
+                <button type="button" class="btn-secondary" onclick="requestMod8NotifPerm()">🔔 Izinkan Notifikasi HP</button>
+                <button type="button" class="btn-secondary" onclick="refreshAccurateGpsDetail(true)">📍 Cek &amp; Lock GPS</button>
+                <button type="button" class="btn-secondary" onclick="checkMod8Camera()">📷 Cek Kamera</button>
+              </div>
+            </div>
+
             <div id="adminSettingsContent">
               <div class="form-grid-2">
                 <div class="field-group"><label>Supabase Project URL</label><input type="text" id="sbUrlInput" placeholder="https://xxxx.supabase.co" /></div>
@@ -688,9 +768,9 @@
                 <button type="button" class="btn-secondary" onclick="triggerInstallApp()">📲 Install App</button>
                 <button type="button" class="btn-secondary" style="color:#b91c1c; border-color:#b91c1c;" onclick="resetAllDeviceLocks()">🔓 Reset Kunci Perangkat</button>
               </div>
-              <div id="supabaseSyncStatusBox" style="padding:9px 11px; border-radius:8px; background:#ffffff; border:1.5px solid #cbd5e1; font-size:11.5px; color:#334155; margin-bottom:8px;">Status Sinkronisasi Cloud &amp; GPS: <strong>Siap dihubungkan</strong>.</div>
+              <div id="supabaseSyncStatusBox" style="padding:9px 11px; border-radius:8px; background:#ffffff; border:1.5px solid #cbd5e1; font-size:11.5px; color:#334155; margin-top:8px;">Status Sinkronisasi Cloud &amp; GPS: <strong>Siap dihubungkan</strong>.</div>
             </div>
-            <div id="korlapSettingsRestricted" class="restricted-box" style="display:none;"><strong>🔒 Pengaturan Pusat Hanya untuk Admin / Head of Operation</strong><br/>Akun Korlap tidak memiliki akses ke konfigurasi sistem maupun manajemen akun lain.</div>
+            <div id="korlapSettingsRestricted" class="restricted-box" style="display:none;"><strong>🔒 Pengaturan Cloud &amp; Pusat Hanya untuk Admin / Head of Operation</strong><br/>Pengaturan suara, notifikasi layar, GPS, dan kamera perangkat dapat disesuaikan langsung di atas.</div>
           </div>
         </div>
 
@@ -887,7 +967,8 @@
     const STORAGE_KEY = "AMP_MONITORING_STATE_V7";
     const DEVICE_ID_KEY = "AMP_THIS_DEVICE_FINGERPRINT_V2";
     const LOCK_REGISTRY_KEY = "AMP_ACTIVE_DEVICE_LOCKS_V2";
-    const NOTIF_SOUND_PREF_KEY = "AMP_ADMIN_NOTIF_SOUND_ON";
+    const SAVED_LOGIN_ID_KEY = "AMP_SAVED_LOGIN_ID_V1";
+    const MOD8_PREFS_KEY = "AMP_MOD8_SOUND_NOTIF_V1";
     const DEFAULT_SUPABASE_URL = "https://eisyyoltiheemoghokyd.supabase.co";
     const DEFAULT_SUPABASE_KEY = "";
 
@@ -902,14 +983,73 @@
       } catch (e) { return "DEV-SESSION-" + Date.now().toString(36).toUpperCase(); }
     }
 
+    let mod8Prefs = { soundOn: true, volume: 100, pattern: "SIREN_ALERT", screenBannerOn: true, vibrateOn: true };
+    try {
+      const savedMod8 = JSON.parse(localStorage.getItem(MOD8_PREFS_KEY) || "null");
+      if (savedMod8 && typeof savedMod8 === "object") {
+        mod8Prefs = { ...mod8Prefs, ...savedMod8 };
+      } else if (localStorage.getItem("AMP_ADMIN_NOTIF_SOUND_ON") === "false") {
+        mod8Prefs.soundOn = false;
+      }
+    } catch (e) {}
+
+    function persistMod8Prefs() {
+      try {
+        localStorage.setItem(MOD8_PREFS_KEY, JSON.stringify(mod8Prefs));
+        localStorage.setItem("AMP_ADMIN_NOTIF_SOUND_ON", String(mod8Prefs.soundOn));
+      } catch (e) {}
+    }
+
+    function syncSavedLoginIdUi() {
+      const inp = document.getElementById("usernameInput");
+      const clrBtn = document.getElementById("btnClearSavedId");
+      if (!inp) return;
+      try {
+        const savedId = localStorage.getItem(SAVED_LOGIN_ID_KEY) || "";
+        if (savedId && !inp.value.trim()) {
+          inp.value = savedId;
+        }
+      } catch (e) {}
+      if (clrBtn) {
+        clrBtn.style.display = inp.value.trim() ? "inline-flex" : "none";
+      }
+    }
+
+    function saveLoginIdOnSuccess(idVal) {
+      const clean = String(idVal || "").trim();
+      if (!clean) return;
+      try {
+        localStorage.setItem(SAVED_LOGIN_ID_KEY, clean);
+      } catch (e) {}
+      syncSavedLoginIdUi();
+    }
+
+    function clearSavedLoginId() {
+      try {
+        localStorage.removeItem(SAVED_LOGIN_ID_KEY);
+      } catch (e) {}
+      const inp = document.getElementById("usernameInput");
+      if (inp) {
+        inp.value = "";
+        inp.focus();
+      }
+      syncSavedLoginIdUi();
+    }
+
+    (function bindRememberedLoginId() {
+      const inp = document.getElementById("usernameInput");
+      const clrBtn = document.getElementById("btnClearSavedId");
+      if (inp) inp.addEventListener("input", syncSavedLoginIdUi);
+      if (clrBtn) clrBtn.addEventListener("click", clearSavedLoginId);
+      syncSavedLoginIdUi();
+    })();
+
     const THIS_DEVICE_ID = getThisDeviceId();
     let state = loadState();
     let activeUser = null;
     let radarMap = null, radarMarkers = {}, radarPulseMarkers = {}, autoFollowKorlapId = null, liveWatchId = null;
     let currentMcpSheet = "LANTAI 1", unreadAdminNotifs = 0, seenNotifKeys = new Set();
-    let isNotifSoundEnabled = true;
-    try { isNotifSoundEnabled = localStorage.getItem(NOTIF_SOUND_PREF_KEY) !== "false"; } catch (e) {}
-    let notifAudioCtx = null;
+    let mod8AudioCtx = null;
 
     let sbClient = null, sbGpsChannel = null, sbSharedChannel = null, sbPollTimer = null;
     let lastCloudPushMs = 0, isApplyingCloudSync = false;
@@ -1229,35 +1369,140 @@
       sbPollTimer = setInterval(() => { if (activeUser) { syncAccountsFromSupabase(); pullSharedStateFromSupabase(); if (isAdminUser(activeUser)) fetchAllKorlapGpsFromSupabase(false); } }, 15000);
     }
 
-    function updateNotifSoundButtonUI() {
-      const btn = document.getElementById("btnToggleNotifSound");
-      if (!btn) return;
-      btn.textContent = isNotifSoundEnabled ? "🔊 Suara: ON" : "🔇 Suara: OFF";
-      btn.style.background = isNotifSoundEnabled ? "#0b1f44" : "#ffffff";
-      btn.style.color = isNotifSoundEnabled ? "#ffffff" : "#64748b";
+    function syncMod8SettingsUi() {
+      const sOn = document.getElementById("mod8SoundOn");
+      const vRng = document.getElementById("mod8VolRange");
+      const vLbl = document.getElementById("mod8VolPercent");
+      const pat = document.getElementById("mod8SoundPattern");
+      const scr = document.getElementById("mod8ScreenBannerOn");
+      const vib = document.getElementById("mod8VibrateOn");
+      const badge = document.getElementById("mod8NotifPermBadge");
+
+      if (sOn) sOn.checked = !!mod8Prefs.soundOn;
+      if (vRng) vRng.value = String(mod8Prefs.volume ?? 100);
+      if (vLbl) vLbl.textContent = `${mod8Prefs.volume ?? 100}%`;
+      if (pat) pat.value = mod8Prefs.pattern || "SIREN_ALERT";
+      if (scr) scr.checked = !!mod8Prefs.screenBannerOn;
+      if (vib) vib.checked = !!mod8Prefs.vibrateOn;
+
+      if (badge) {
+        if (!("Notification" in window)) badge.textContent = "Tidak Didukung";
+        else if (Notification.permission === "granted") badge.textContent = mod8Prefs.screenBannerOn ? "Aktif" : "Dimatikan";
+        else if (Notification.permission === "denied") badge.textContent = "Diblokir";
+        else badge.textContent = "Belum Diizinkan";
+      }
+      updateNotifSoundButtonUI();
     }
 
-    function playNotifSound(forceTest = false) {
-      if (!isNotifSoundEnabled && !forceTest) return;
+    function saveMod8SettingsFromUi() {
+      const sOn = document.getElementById("mod8SoundOn");
+      const vRng = document.getElementById("mod8VolRange");
+      const pat = document.getElementById("mod8SoundPattern");
+      const scr = document.getElementById("mod8ScreenBannerOn");
+      const vib = document.getElementById("mod8VibrateOn");
+
+      if (sOn) mod8Prefs.soundOn = sOn.checked;
+      if (vRng) mod8Prefs.volume = Math.max(0, Math.min(100, Number(vRng.value || 100)));
+      if (pat) mod8Prefs.pattern = pat.value;
+      if (scr) mod8Prefs.screenBannerOn = scr.checked;
+      if (vib) mod8Prefs.vibrateOn = vib.checked;
+
+      persistMod8Prefs();
+      syncMod8SettingsUi();
+    }
+
+    function playMod8Tone(forceTest = false) {
+      if (!mod8Prefs.soundOn && !forceTest) return;
+      if (mod8Prefs.vibrateOn && navigator.vibrate) {
+        try { navigator.vibrate([180, 90, 180]); } catch (e) {}
+      }
+      const gainPeak = Math.max(0.05, (Number(mod8Prefs.volume ?? 100) / 100) * 0.65);
       try {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtx) return;
-        if (!notifAudioCtx) notifAudioCtx = new AudioCtx();
-        if (notifAudioCtx.state === "suspended") notifAudioCtx.resume().catch(() => {});
-        const now = notifAudioCtx.currentTime;
-        [880, 1174.66].forEach((freq, idx) => {
-          const osc = notifAudioCtx.createOscillator(), gain = notifAudioCtx.createGain();
-          osc.type = "sine"; osc.frequency.setValueAtTime(freq, now + idx * 0.14);
-          gain.gain.setValueAtTime(0.0001, now + idx * 0.14);
-          gain.gain.exponentialRampToValueAtTime(0.18, now + idx * 0.14 + 0.02);
-          gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.14 + 0.24);
-          osc.connect(gain); gain.connect(notifAudioCtx.destination);
-          osc.start(now + idx * 0.14); osc.stop(now + idx * 0.14 + 0.25);
+        if (!mod8AudioCtx) mod8AudioCtx = new AudioCtx();
+        if (mod8AudioCtx.state === "suspended") mod8AudioCtx.resume().catch(() => {});
+        const now = mod8AudioCtx.currentTime;
+        const steps = mod8Prefs.pattern === "RAPID_BEEP"
+          ? [{ f: 1046.5, t: 0, d: 0.14 }, { f: 1046.5, t: 0.2, d: 0.14 }, { f: 1318.5, t: 0.4, d: 0.18 }]
+          : mod8Prefs.pattern === "DOUBLE_CHIME"
+            ? [{ f: 880, t: 0, d: 0.22 }, { f: 1174.66, t: 0.16, d: 0.26 }]
+            : [{ f: 784, t: 0, d: 0.18 }, { f: 1174.66, t: 0.18, d: 0.22 }, { f: 784, t: 0.42, d: 0.18 }, { f: 1174.66, t: 0.6, d: 0.24 }];
+
+        steps.forEach((s) => {
+          const osc = mod8AudioCtx.createOscillator();
+          const gain = mod8AudioCtx.createGain();
+          osc.type = mod8Prefs.pattern === "SIREN_ALERT" ? "triangle" : "sine";
+          osc.frequency.setValueAtTime(s.f, now + s.t);
+          gain.gain.setValueAtTime(0.0001, now + s.t);
+          gain.gain.exponentialRampToValueAtTime(gainPeak, now + s.t + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + s.t + s.d);
+          osc.connect(gain);
+          gain.connect(mod8AudioCtx.destination);
+          osc.start(now + s.t);
+          osc.stop(now + s.t + s.d + 0.02);
         });
       } catch (e) {}
     }
 
-    function toggleNotifSound() { isNotifSoundEnabled = !isNotifSoundEnabled; try { localStorage.setItem(NOTIF_SOUND_PREF_KEY, String(isNotifSoundEnabled)); } catch (e) {} updateNotifSoundButtonUI(); if (isNotifSoundEnabled) playNotifSound(true); }
+    async function requestMod8NotifPerm() {
+      if (!("Notification" in window)) {
+        alert("Browser/WebView ini tidak mendukung notifikasi sistem.");
+        return;
+      }
+      if (Notification.permission === "granted") {
+        syncMod8SettingsUi();
+        alert("Izin notifikasi perangkat sudah aktif.");
+        return;
+      }
+      try {
+        await Notification.requestPermission();
+        syncMod8SettingsUi();
+      } catch (e) {}
+    }
+
+    function testMod8Alert() {
+      playMod8Tone(true);
+      if (mod8Prefs.screenBannerOn && "Notification" in window && Notification.permission === "granted") {
+        try {
+          new Notification("MBCS AMP", {
+            body: `Tes suara & notifikasi aktif (Volume ${mod8Prefs.volume}%).`,
+            icon: typeof AMP_LOGO_DATA_URI !== "undefined" ? AMP_LOGO_DATA_URI : undefined
+          });
+        } catch (e) {}
+      }
+    }
+
+    function checkMod8Camera() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        alert("Kamera langsung tidak tersedia; gunakan pilihan foto bawaan HP di Modul 3.");
+        return;
+      }
+      navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false })
+        .then((stream) => {
+          stream.getTracks().forEach((t) => t.stop());
+          alert("Kamera depan/selfie siap digunakan.");
+        })
+        .catch(() => {
+          alert("Izin kamera belum aktif. Izinkan di browser atau Setelan HP > Aplikasi > Izin.");
+        });
+    }
+
+    function updateNotifSoundButtonUI() {
+      const btn = document.getElementById("btnToggleNotifSound");
+      if (!btn) return;
+      btn.textContent = mod8Prefs.soundOn ? `🔊 Suara: ON (${mod8Prefs.volume}%)` : "🔇 Suara: OFF";
+      btn.style.background = mod8Prefs.soundOn ? "#0b1f44" : "#ffffff";
+      btn.style.color = mod8Prefs.soundOn ? "#ffffff" : "#64748b";
+    }
+
+    function toggleNotifSound() {
+      mod8Prefs.soundOn = !mod8Prefs.soundOn;
+      persistMod8Prefs();
+      syncMod8SettingsUi();
+      if (mod8Prefs.soundOn) playMod8Tone(true);
+    }
+
     function toggleAdminNotifDrawer() { if (!activeUser || !isAdminUser(activeUser)) return; const drawer = document.getElementById("adminNotifDrawer"); drawer.classList.toggle("open"); if (drawer.classList.contains("open")) markAllNotifsRead(); }
     function markAllNotifsRead() { unreadAdminNotifs = 0; const badge = document.getElementById("adminNotifBadge"); if (badge) { badge.textContent = "0"; badge.style.display = "none"; } }
 
@@ -1290,7 +1535,18 @@
         const badge = document.getElementById("adminNotifBadge");
         if (badge) { badge.textContent = String(unreadAdminNotifs); badge.style.display = "inline-block"; }
         renderAdminNotifFeed();
-        if (playAlert) { playNotifSound(); showAdminToast(notif); }
+        if (playAlert) {
+          playMod8Tone(false);
+          showAdminToast(notif);
+          if (mod8Prefs.screenBannerOn && "Notification" in window && Notification.permission === "granted") {
+            try {
+              new Notification(`[${notif.kategori}] ${notif.actorName}`, {
+                body: `${notif.pesan} (${notif.area || "Area PLN"})`,
+                icon: AMP_LOGO_DATA_URI
+              });
+            } catch (e) {}
+          }
+        }
       }
     }
 
@@ -1326,6 +1582,7 @@
       await broadcastKorlapActivity("PENGAJUAN AKUN", `Mendaftarkan akun Korlap baru: ${name} (${uname})`, `Area: ${area}`, newAcc);
       closeModal("modalRegister");
       document.getElementById("usernameInput").value = uname;
+      saveLoginIdOnSuccess(uname);
       alert("Registrasi berhasil! Silakan masukkan PIN untuk login.");
     }
 
@@ -1347,6 +1604,7 @@
 
     function completeUserLogin(found) {
       activeUser = found; unreadAdminNotifs = 0;
+      saveLoginIdOnSuccess(found.username || found.id);
       document.getElementById("loginScreen").style.display = "none";
       document.getElementById("appShell").style.display = "block";
       document.getElementById("activeUserBadge").textContent = "👤 " + found.username;
@@ -1355,11 +1613,11 @@
       document.getElementById("activeAreaBadge").textContent = "🏢 Area Tugas PLN: " + found.area;
       const cpDateEl = document.getElementById("cpDateInput");
       if (cpDateEl && !cpDateEl.value) cpDateEl.value = new Date().toISOString().slice(0, 10);
-      applyRoleAccessControl(); buildModulesNav(); populateAreaDropdowns(); setAttendanceType("CHECK_IN");
+      applyRoleAccessControl(); buildModulesNav(); populateAreaDropdowns(); setAttendanceType("CHECK_IN"); syncMod8SettingsUi();
       if (isAdminUser(found)) {
         const creds = getSupabaseCredentials();
         document.getElementById("sbUrlInput").value = creds.url; document.getElementById("sbKeyInput").value = creds.key;
-        updateNotifSoundButtonUI(); renderAdminNotifFeed(); initRadarMap();
+        renderAdminNotifFeed(); initRadarMap();
       } else {
         document.getElementById("adminNotifDrawer").classList.remove("open");
         broadcastKorlapActivity("AKTIVITAS LOGIN", `Korlap ${found.name} masuk ke sistem`, `Perangkat: ${THIS_DEVICE_ID}`);
@@ -1417,10 +1675,12 @@
       if (activeUser) {
         const locks = getDeviceLocks();
         if (locks[activeUser.id] && locks[activeUser.id].deviceId === THIS_DEVICE_ID) { delete locks[activeUser.id]; setDeviceLocks(locks); }
+        saveLoginIdOnSuccess(activeUser.username || activeUser.id);
       }
       activeUser = null;
-      document.getElementById("usernameInput").value = ""; document.getElementById("pinInput").value = "";
+      document.getElementById("pinInput").value = "";
       document.getElementById("appShell").style.display = "none"; document.getElementById("loginScreen").style.display = "flex";
+      syncSavedLoginIdUi();
     });
 
     function applyRoleAccessControl() {
@@ -1454,6 +1714,7 @@
       document.querySelectorAll(".bnav-btn").forEach((b) => b.classList.toggle("active", b.dataset.bnav === modId));
       if (modId === "mod-1" && isAdminUser(activeUser) && radarMap) setTimeout(() => radarMap.invalidateSize(), 120);
       if (modId === "mod-3") { refreshAccurateGpsDetail(false); renderAttendanceHistory(); } else stopSelfieCamera();
+      if (modId === "mod-8") syncMod8SettingsUi();
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
@@ -2047,7 +2308,7 @@
 
     document.getElementById("loginLogoImg").src = AMP_LOGO_DATA_URI;
     document.getElementById("topbarLogoImg").src = AMP_LOGO_DATA_URI;
-    updateNotifSoundButtonUI();
+    syncMod8SettingsUi();
     startSupabaseRealtimeAll();
   </script>
 </body>
