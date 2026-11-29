@@ -305,6 +305,53 @@
       table { font-size: 10.5px; }
       th, td { padding: 6px 5px; }
     }
+.prof-edit-card {
+  border: 1.5px solid #0b1f44;
+  border-radius: 14px;
+  padding: 12px;
+  background: #f8fafc;
+  margin-top: 10px;
+  margin-bottom: 12px;
+}
+.prof-avatar-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.prof-photo-preview {
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2.5px solid #0b1f44;
+  background: #ffffff;
+  flex-shrink: 0;
+}
+.prof-req-alert {
+  display: none;
+  background: #fef2f2;
+  border: 1.5px solid #dc2626;
+  color: #b91c1c;
+  border-radius: 10px;
+  padding: 9px 11px;
+  font-size: 11.5px;
+  font-weight: 800;
+  margin-bottom: 10px;
+  line-height: 1.4;
+}
+.prof-ok-banner {
+  display: none;
+  background: #eff6ff;
+  border: 1.5px solid #0b1f44;
+  color: #0b1f44;
+  border-radius: 10px;
+  padding: 9px 11px;
+  font-size: 11.5px;
+  font-weight: 800;
+  margin-bottom: 10px;
+  line-height: 1.4;
+} 
   </style>
 </head>
 <body>
@@ -805,13 +852,53 @@
           </div>
         </div>
 
-        <div id="mod-14" class="module-panel">
-          <div class="card">
-            <div class="card-title">Modul 14 — Profil &amp; Log Sesi Perangkat</div>
-            <div class="card-sub">Informasi akun aktif, perangkat terdaftar, dan riwayat sesi.</div>
-            <div id="sessionLogContent" style="margin-top:10px; font-size:12px; color:#334155; line-height:1.5;"></div>
-          </div>
+        <div <div id="mod-14" class="module-panel">
+  <div class="card">
+    <div class="card-title">Modul 14 — Profil Personel &amp; Log Sesi Perangkat</div>
+    <div class="card-sub">Pasang/edit foto profil, Nama, NIP, Jabatan, No. Telepon, dan Lokasi Kerja. Semua kolom wajib diisi sebelum klik <strong>Update Profil</strong>.</div>
+
+    <div id="profValidationAlert" class="prof-req-alert"></div>
+    <div id="profSuccessBanner" class="prof-ok-banner"></div>
+
+    <div class="prof-edit-card">
+      <div class="prof-avatar-row">
+        <img id="profPhotoPreviewImg" class="prof-photo-preview" alt="Foto Profil Personel" />
+        <div style="flex:1; min-width:0;">
+          <div style="font-size:12px; font-weight:900; color:#0b1f44; margin-bottom:4px;">📷 Foto Profil <span style="color:#dc2626;">*</span></div>
+          <input type="file" id="profPhotoFileInput" accept="image/*" capture="user" onchange="handleProfilePhotoUpload(event)" style="font-size:11px; width:100%;" />
+          <div id="profPhotoStatusText" style="font-size:10.5px; color:#475569; margin-top:4px;">Wajib ada foto profil terpasang</div>
         </div>
+      </div>
+
+      <div class="form-grid-2">
+        <div class="field-group">
+          <label>Nama Lengkap <span style="color:#dc2626;">*</span></label>
+          <input type="text" id="profNameInput" placeholder="Masukkan nama lengkap" />
+        </div>
+        <div class="field-group">
+          <label>NIP <span style="color:#dc2626;">*</span></label>
+          <input type="text" id="profNipInput" placeholder="Contoh: 19810812..." />
+        </div>
+        <div class="field-group">
+          <label>Jabatan <span style="color:#dc2626;">*</span></label>
+          <input type="text" id="profJabatanInput" placeholder="Contoh: Koordinator Lapangan / Head of Operation" />
+        </div>
+        <div class="field-group">
+          <label>No. Telepon / WhatsApp <span style="color:#dc2626;">*</span></label>
+          <input type="tel" id="profPhoneInput" placeholder="Contoh: 0812xxxxxxxx" />
+        </div>
+        <div class="field-group">
+          <label>Lokasi Kerja <span style="color:#dc2626;">*</span></label>
+          <input type="text" id="profWorkLocationInput" placeholder="Contoh: UPT Bekasi & ULTG Cikarang" />
+        </div>
+      </div>
+
+      <button type="button" class="btn-primary" id="btnUpdateProfile" style="width:100%;" onclick="submitProfileUpdate()">💾 Update Profil &amp; Kirim Notifikasi</button>
+    </div>
+
+    <div id="sessionLogContent" style="margin-top:10px; font-size:12px; color:#334155; line-height:1.55;"></div>
+  </div>
+</div>
       </div>
 
       <nav class="bottom-nav-bar">
@@ -1633,7 +1720,181 @@
       resBox.style.display = "block"; resBox.innerHTML = `✅ Kunci perangkat untuk <strong>${found.username}</strong> telah direset.`;
     }
 
-    function completeUserLogin(found) {
+    function completeUserLogin let draftProfilePhoto = "";
+
+function getDefaultJabatanForUser(user) {
+  if (!user) return "";
+  if (user.jabatan) return user.jabatan;
+  return isAdminUser(user) ? "Head Of Operation" : "Koordinator Lapangan (Korlap)";
+}
+
+function handleProfilePhotoUpload(ev) {
+  const file = ev && ev.target && ev.target.files && ev.target.files[0];
+  if (!file) return;
+  readImageAsCompressedDataUrl(file, (dataUrl) => {
+    draftProfilePhoto = dataUrl;
+    const imgEl = document.getElementById("profPhotoPreviewImg");
+    const stEl = document.getElementById("profPhotoStatusText");
+    if (imgEl) imgEl.src = dataUrl;
+    if (stEl) {
+      stEl.textContent = "Foto profil siap disimpan (klik Update Profil)";
+      stEl.style.color = "#0b1f44";
+      stEl.style.fontWeight = "700";
+    }
+  });
+}
+
+function applyUserProfileToHeader(user) {
+  if (!user) return;
+  const fullNameEl = document.getElementById("profileFullName");
+  const roleEl = document.getElementById("activeRoleBadge");
+  const areaEl = document.getElementById("activeAreaBadge");
+  const avatarEl = document.querySelector(".profile-avatar-circle");
+
+  if (fullNameEl) fullNameEl.textContent = user.name || user.username;
+  if (roleEl) roleEl.textContent = user.jabatan || (isAdminUser(user) ? "Head Of Operation / Admin" : "Koordinator Lapangan (Korlap)");
+  if (areaEl) areaEl.textContent = "🏢 Lokasi Kerja: " + (user.lokasiKerja || user.area || "-");
+  if (avatarEl) {
+    if (user.photoDataUrl) {
+      avatarEl.innerHTML = `<img src="${user.photoDataUrl}" alt="Foto" style="width:100%; height:100%; object-fit:cover; border-radius:50%;" />`;
+    } else {
+      avatarEl.textContent = "👤";
+    }
+  }
+}
+
+function renderProfileEditor() {
+  if (!activeUser) return;
+  const acc = state.accounts.find((a) => a.id === activeUser.id) || activeUser;
+  draftProfilePhoto = acc.photoDataUrl || draftProfilePhoto || "";
+
+  const imgEl = document.getElementById("profPhotoPreviewImg");
+  const stEl = document.getElementById("profPhotoStatusText");
+  const nameEl = document.getElementById("profNameInput");
+  const nipEl = document.getElementById("profNipInput");
+  const jabEl = document.getElementById("profJabatanInput");
+  const phoneEl = document.getElementById("profPhoneInput");
+  const locEl = document.getElementById("profWorkLocationInput");
+
+  if (imgEl) imgEl.src = draftProfilePhoto || AMP_LOGO_DATA_URI;
+  if (stEl) {
+    stEl.textContent = draftProfilePhoto ? "Foto profil terpasang" : "Belum ada foto profil — wajib pasang foto";
+    stEl.style.color = draftProfilePhoto ? "#0b1f44" : "#b91c1c";
+    stEl.style.fontWeight = "700";
+  }
+  if (nameEl) nameEl.value = acc.name || "";
+  if (nipEl) nipEl.value = acc.nip || "";
+  if (jabEl) jabEl.value = getDefaultJabatanForUser(acc);
+  if (phoneEl) phoneEl.value = acc.phone || "";
+  if (locEl) locEl.value = acc.lokasiKerja || acc.area || "";
+
+  applyUserProfileToHeader(acc);
+}
+
+function showProfileBanner(type, message) {
+  const alertEl = document.getElementById("profValidationAlert");
+  const okEl = document.getElementById("profSuccessBanner");
+  if (alertEl) {
+    alertEl.style.display = type === "error" ? "block" : "none";
+    alertEl.innerHTML = type === "error" ? message : "";
+  }
+  if (okEl) {
+    okEl.style.display = type === "ok" ? "block" : "none";
+    okEl.innerHTML = type === "ok" ? message : "";
+  }
+}
+
+async function submitProfileUpdate() {
+  if (!activeUser) return;
+  const name = (document.getElementById("profNameInput")?.value || "").trim();
+  const nip = (document.getElementById("profNipInput")?.value || "").trim();
+  const jabatan = (document.getElementById("profJabatanInput")?.value || "").trim();
+  const phone = (document.getElementById("profPhoneInput")?.value || "").trim();
+  const lokasiKerja = (document.getElementById("profWorkLocationInput")?.value || "").trim();
+
+  const missingFields = [];
+  if (!draftProfilePhoto) missingFields.push("Foto Profil");
+  if (!name) missingFields.push("Nama");
+  if (!nip) missingFields.push("NIP");
+  if (!jabatan) missingFields.push("Jabatan");
+  if (!phone) missingFields.push("No. Telepon");
+  if (!lokasiKerja) missingFields.push("Lokasi Kerja");
+
+  if (missingFields.length > 0) {
+    const msg = `⚠️ Wajib isi semua kolom! Bagian yang masih kosong: <strong>${missingFields.join(", ")}</strong>.`;
+    showProfileBanner("error", msg);
+    playMod8Tone(false);
+    showAdminToast({
+      kategori: "PERINTAH LENGKAPI PROFIL",
+      actorName: activeUser.name,
+      area: lokasiKerja || activeUser.area || "-",
+      pesan: `Harap lengkapi: ${missingFields.join(", ")}`,
+      waktuLabel: new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" }) + " WIB"
+    });
+    alert(`Mohon lengkapi semua data wajib:\n- ${missingFields.join("\n- ")}`);
+    return;
+  }
+
+  const accIdx = state.accounts.findIndex((a) => a.id === activeUser.id);
+  const updatedAcc = {
+    ...(accIdx >= 0 ? state.accounts[accIdx] : activeUser),
+    name,
+    nip,
+    jabatan,
+    phone,
+    lokasiKerja,
+    area: lokasiKerja,
+    photoDataUrl: draftProfilePhoto
+  };
+  if (accIdx >= 0) state.accounts[accIdx] = updatedAcc;
+  activeUser = updatedAcc;
+
+  if (!isAdminUser(activeUser) && state.liveGpsByKorlap[activeUser.id]) {
+    state.liveGpsByKorlap[activeUser.id].address = lokasiKerja;
+  }
+
+  const client = ensureSupabaseClient();
+  if (client) {
+    try {
+      await client.from("amp_accounts").upsert({
+        id: updatedAcc.id,
+        username: updatedAcc.username,
+        name: updatedAcc.name,
+        role: updatedAcc.role || "KORLAP",
+        pin: updatedAcc.pin,
+        area: updatedAcc.area,
+        lat: updatedAcc.lat || -6.2432,
+        lng: updatedAcc.lng || 106.8689,
+        street_hint: lokasiKerja,
+        updated_at: new Date().toISOString()
+      }, { onConflict: "id" });
+    } catch (e) {}
+  }
+
+  saveState();
+  applyUserProfileToHeader(updatedAcc);
+  populateAreaDropdowns();
+  renderAllViews();
+
+  const summaryDetail = `NIP: ${nip} • Jabatan: ${jabatan} • Telp: ${phone} • Lokasi: ${lokasiKerja}`;
+  if (!isAdminUser(activeUser)) {
+    await broadcastKorlapActivity("UPDATE PROFIL", `${name} memperbarui data profil`, summaryDetail, updatedAcc);
+  } else {
+    receiveAdminNotification({
+      actorId: updatedAcc.id,
+      actorName: `${updatedAcc.name} (${updatedAcc.username})`,
+      area: lokasiKerja,
+      kategori: "UPDATE PROFIL",
+      pesan: "Profil Admin / Head of Operation diperbarui",
+      detail: summaryDetail,
+      waktuLabel: new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" }) + " WIB"
+    }, false);
+  }
+
+  showProfileBanner("ok", `✅ Profil berhasil di-update (${name} • NIP: ${nip} • ${jabatan}). Notifikasi sudah dikirim ke Admin.`);
+  alert("Profil berhasil di-update dan notifikasi telah dikirim ke akun Admin!");
+}
+    (found) {
       activeUser = found; unreadAdminNotifs = 0;
       saveLoginIdOnSuccess(found.username || found.id);
       document.getElementById("loginScreen").style.display = "none";
