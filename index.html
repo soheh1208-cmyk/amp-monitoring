@@ -17,7 +17,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", Roboto, Arial, sans-serif; }
+- { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", Roboto, Arial, sans-serif; }
     html, body { width: 100%; overflow-x: hidden; background: #071734; color: #0f172a; }
 
     #loginScreen {
@@ -169,7 +169,7 @@
     .profile-name { font-size: 17px; font-weight: 900; line-height: 1.2; color: #ffffff; }
     .profile-role { font-size: 11.5px; color: #dbeafe; margin-top: 2px; font-weight: 600; }
     .profile-area-badge { display: inline-block; margin-top: 7px; background: rgba(255, 255, 255, 0.14); border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 999px; padding: 3px 10px; font-size: 10.5px; font-weight: 700; color: #ffffff; }
-    .profile-avatar-circle { width: 44px; height: 44px; border-radius: 50%; background: #ffffff; color: #0b1f44; border: 2px solid #cbd5e1; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+    .profile-avatar-circle { width: 44px; height: 44px; border-radius: 50%; background: #ffffff; color: #0b1f44; border: 2px solid #cbd5e1; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; overflow: hidden; }
 
     .radar-card-box, .export-grid-card, .modules-grid-card, .card {
       background: #ffffff; border-radius: 16px; padding: 13px;
@@ -275,6 +275,13 @@
     .restricted-box { background: #ffffff; border: 1.5px solid #0b1f44; color: #0b1f44; border-radius: 12px; padding: 14px; font-size: 12px; line-height: 1.45; }
 
     .admin-note-box { margin-top: 6px; padding: 6px 8px; border-radius: 8px; background: #eff6ff; border-left: 3px solid #0b1f44; font-size: 10.5px; color: #0b1f44; line-height: 1.35; }
+
+    .mod11-card { border: 1.5px solid #cbd5e1; border-radius: 14px; padding: 12px; background: #f8fafc; margin-bottom: 12px; }
+    .mod11-head-title { font-size: 12.5px; font-weight: 900; color: #0b1f44; margin-bottom: 8px; }
+    .mod11-photo-box { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+    .mod11-avatar-preview { width: 68px; height: 68px; border-radius: 50%; object-fit: cover; border: 2px solid #0b1f44; background: #ffffff; display: flex; align-items: center; justify-content: center; font-size: 26px; color: #0b1f44; overflow: hidden; flex-shrink: 0; }
+    .mod11-req-note { font-size: 11px; font-weight: 700; color: #0b1f44; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 8px 10px; margin-bottom: 10px; line-height: 1.4; }
+    .mod11-status-msg { font-size: 11.5px; font-weight: 700; margin-top: 8px; min-height: 18px; }
 
     .bottom-nav-bar {
       position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
@@ -808,8 +815,54 @@
         <div id="mod-11" class="module-panel">
           <div class="card">
             <div class="card-title">Modul 11 — Profil &amp; Log Sesi Perangkat</div>
-            <div class="card-sub">Informasi akun aktif, perangkat terdaftar, dan riwayat sesi.</div>
-            <div id="sessionLogContent" style="margin-top:10px; font-size:12px; color:#334155; line-height:1.5;"></div>
+            <div class="card-sub" style="margin-bottom:10px;">Pasang/edit foto profil, Nama, NIP, Jabatan, Lokasi Kerja, dan No. Telepon.</div>
+
+            <div class="mod11-req-note">
+              ⚠️ Lengkapi seluruh data: <strong>Foto Profil</strong>, <strong>Nama</strong>, <strong>NIP</strong>, <strong>Jabatan</strong>, <strong>Lokasi Kerja</strong>, dan <strong>No. Telepon</strong>, lalu klik <strong>Update Profil</strong> agar otomatis masuk notifikasi ke akun Admin.
+            </div>
+
+            <div class="mod11-card">
+              <div class="mod11-head-title">✏️ Edit Profil Pengguna</div>
+              <div class="mod11-photo-box">
+                <div class="mod11-avatar-preview" id="mod11AvatarPreview">👤</div>
+                <div style="flex:1; min-width:180px;">
+                  <label style="display:block; font-size:11px; font-weight:800; color:#0b1f44; margin-bottom:4px;">Pasang / Ganti Foto Profil *</label>
+                  <input type="file" id="mod11PhotoInput" accept="image/*" style="font-size:11px; width:100%;" />
+                  <div style="font-size:10.5px; color:#475569; margin-top:3px;">Otomatis dikompresi agar cepat tersimpan &amp; tersinkron.</div>
+                </div>
+              </div>
+
+              <div class="form-grid-2">
+                <div class="field-group">
+                  <label>Nama Lengkap *</label>
+                  <input type="text" id="mod11NameInput" placeholder="Masukkan nama lengkap" />
+                </div>
+                <div class="field-group">
+                  <label>NIP *</label>
+                  <input type="text" id="mod11NipInput" placeholder="Masukkan NIP" />
+                </div>
+                <div class="field-group">
+                  <label>Jabatan *</label>
+                  <input type="text" id="mod11JabatanInput" placeholder="Contoh: Koordinator Lapangan (Korlap)" />
+                </div>
+                <div class="field-group">
+                  <label>Lokasi Kerja *</label>
+                  <input type="text" id="mod11LocationInput" placeholder="Contoh: UPT Bekasi & ULTG Cikarang" />
+                </div>
+                <div class="field-group">
+                  <label>No. Telepon / WhatsApp *</label>
+                  <input type="tel" id="mod11PhoneInput" placeholder="Contoh: 0812xxxxxxxx" />
+                </div>
+              </div>
+
+              <button type="button" class="btn-primary" id="btnUpdateMod11Profile" style="width:100%;">💾 Update Profil &amp; Kirim Notifikasi ke Admin</button>
+              <div class="mod11-status-msg" id="mod11FeedbackMsg"></div>
+            </div>
+
+            <div class="mod11-card">
+              <div class="mod11-head-title">📋 Log Sesi Perangkat</div>
+              <div id="sessionLogContent" style="font-size:12px; color:#334155; line-height:1.5;"></div>
+            </div>
           </div>
         </div>
       </div>
@@ -931,7 +984,7 @@
       { id: "mod-8", label: "8. Pengaturan" },
       { id: "mod-9", label: "9. Work Permit High Rise" },
       { id: "mod-10", label: "10. Action Plan / Crash" },
-      { id: "mod-14", label: "11. Profil & Log Sesi" }
+      { id: "mod-11", label: "11. Profil & Log Sesi" }
     ];
 
     const MCP_TEMPLATES = {
@@ -1255,7 +1308,21 @@
           let changed = false;
           data.forEach((row) => {
             const existingIdx = state.accounts.findIndex((a) => a.id === row.id);
-            const mapped = { id: row.id, username: row.username, name: row.name, role: row.role || "KORLAP", pin: String(row.pin || ""), area: row.area, lat: Number(row.lat || -6.2432), lng: Number(row.lng || 106.8689), streetHint: row.street_hint || row.area };
+            const mapped = {
+              id: row.id,
+              username: row.username,
+              name: row.name,
+              role: row.role || "KORLAP",
+              pin: String(row.pin || ""),
+              area: row.area,
+              lat: Number(row.lat || -6.2432),
+              lng: Number(row.lng || 106.8689),
+              streetHint: row.street_hint || row.area,
+              nip: row.nip || "",
+              jabatan: row.jabatan || "",
+              phone: row.phone || "",
+              photoDataUrl: row.photo_data_url || ""
+            };
             if (existingIdx === -1) {
               state.accounts.push(mapped);
               if (mapped.role === "KORLAP") {
@@ -1263,8 +1330,20 @@
                 ensureMcpRowsForKorlap(mapped);
               }
               changed = true;
-            } else if (state.accounts[existingIdx].name !== mapped.name || state.accounts[existingIdx].area !== mapped.area || state.accounts[existingIdx].pin !== mapped.pin) {
-              state.accounts[existingIdx] = mapped; changed = true;
+            } else if (
+              state.accounts[existingIdx].name !== mapped.name ||
+              state.accounts[existingIdx].area !== mapped.area ||
+              state.accounts[existingIdx].pin !== mapped.pin ||
+              (state.accounts[existingIdx].nip || "") !== mapped.nip ||
+              (state.accounts[existingIdx].jabatan || "") !== mapped.jabatan ||
+              (state.accounts[existingIdx].phone || "") !== mapped.phone ||
+              (state.accounts[existingIdx].photoDataUrl || "") !== mapped.photoDataUrl
+            ) {
+              state.accounts[existingIdx] = { ...state.accounts[existingIdx], ...mapped };
+              if (activeUser && (activeUser.id === mapped.id || activeUser.username === mapped.username)) {
+                activeUser = { ...activeUser, ...mapped };
+              }
+              changed = true;
             }
           });
           if (changed) { saveStateLocalOnly(); if (activeUser) { populateAreaDropdowns(); if (isAdminUser(activeUser)) initRadarMap(); renderAllViews(); } }
@@ -2341,6 +2420,214 @@
     document.getElementById("topbarLogoImg").src = AMP_LOGO_DATA_URI;
     syncMod8SettingsUi();
     startSupabaseRealtimeAll();
+
+    (function initModule11ProfileSystem() {
+      let draftProfilePhoto = "";
+
+      function setMod11Feedback(text, isError) {
+        const el = document.getElementById("mod11FeedbackMsg");
+        if (!el) return;
+        el.textContent = text || "";
+        el.style.color = isError ? "#b91c1c" : "#0b1f44";
+      }
+
+      function renderProfileAvatarEverywhere(photoDataUrl, fallbackName) {
+        const previewEl = document.getElementById("mod11AvatarPreview");
+        const bannerCircle = document.querySelector(".profile-avatar-circle");
+        const initial = (fallbackName || "👤").trim().charAt(0).toUpperCase() || "👤";
+
+        if (previewEl) {
+          if (photoDataUrl) {
+            previewEl.innerHTML = `<img src="${photoDataUrl}" alt="Foto Profil" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" />`;
+          } else {
+            previewEl.textContent = initial;
+          }
+        }
+
+        if (bannerCircle) {
+          if (photoDataUrl) {
+            bannerCircle.innerHTML = `<img src="${photoDataUrl}" alt="Foto Profil" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" />`;
+            bannerCircle.style.padding = "0";
+          } else {
+            bannerCircle.textContent = "👤";
+            bannerCircle.style.padding = "";
+          }
+        }
+      }
+
+      function applyHeaderBannerFromUser(u) {
+        if (!u) return;
+        const nameBanner = document.getElementById("profileFullName");
+        const roleBanner = document.getElementById("activeRoleBadge");
+        const areaBanner = document.getElementById("activeAreaBadge");
+        const jabText = u.jabatan || (isAdminUser(u) ? "Head Of Operation / Admin" : "Koordinator Lapangan (Korlap)");
+        if (nameBanner) nameBanner.textContent = u.name || u.username;
+        if (roleBanner) roleBanner.textContent = u.nip ? `${jabText} • NIP: ${u.nip}` : jabText;
+        if (areaBanner) areaBanner.textContent = u.phone ? `🏢 Area Tugas PLN: ${u.area} • 📞 ${u.phone}` : `🏢 Area Tugas PLN: ${u.area}`;
+        renderProfileAvatarEverywhere(u.photoDataUrl || "", u.name);
+      }
+
+      function populateMod11Form() {
+        if (!activeUser) return;
+        draftProfilePhoto = activeUser.photoDataUrl || "";
+        const nameEl = document.getElementById("mod11NameInput");
+        const nipEl = document.getElementById("mod11NipInput");
+        const jabEl = document.getElementById("mod11JabatanInput");
+        const locEl = document.getElementById("mod11LocationInput");
+        const telEl = document.getElementById("mod11PhoneInput");
+        const fileEl = document.getElementById("mod11PhotoInput");
+
+        if (nameEl) nameEl.value = activeUser.name || "";
+        if (nipEl) nipEl.value = activeUser.nip || "";
+        if (jabEl) jabEl.value = activeUser.jabatan || (isAdminUser(activeUser) ? "Head Of Operation / Admin" : "Koordinator Lapangan (Korlap)");
+        if (locEl) locEl.value = activeUser.area || "";
+        if (telEl) telEl.value = activeUser.phone || "";
+        if (fileEl) fileEl.value = "";
+
+        renderProfileAvatarEverywhere(draftProfilePhoto, activeUser.name);
+        setMod11Feedback("");
+      }
+
+      function compressProfilePhoto(file, onDone) {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const maxW = 360;
+            const scale = img.width > maxW ? maxW / img.width : 1;
+            const c = document.createElement("canvas");
+            c.width = Math.max(1, Math.round(img.width * scale));
+            c.height = Math.max(1, Math.round(img.height * scale));
+            c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+            onDone(c.toDataURL("image/jpeg", 0.72));
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      }
+
+      async function saveMod11Profile() {
+        if (!activeUser) return;
+
+        const nameVal = (document.getElementById("mod11NameInput")?.value || "").trim();
+        const nipVal = (document.getElementById("mod11NipInput")?.value || "").trim();
+        const jabatanVal = (document.getElementById("mod11JabatanInput")?.value || "").trim();
+        const locationVal = (document.getElementById("mod11LocationInput")?.value || "").trim();
+        const phoneVal = (document.getElementById("mod11PhoneInput")?.value || "").trim();
+
+        const missing = [];
+        if (!draftProfilePhoto) missing.push("Foto Profil");
+        if (!nameVal) missing.push("Nama");
+        if (!nipVal) missing.push("NIP");
+        if (!jabatanVal) missing.push("Jabatan");
+        if (!locationVal) missing.push("Lokasi Kerja");
+        if (!phoneVal) missing.push("No. Telepon");
+
+        if (missing.length > 0) {
+          const msg = "Wajib isi semua data terlebih dahulu. Belum terisi: " + missing.join(", ") + ".";
+          setMod11Feedback(msg, true);
+          alert(msg);
+          return;
+        }
+
+        activeUser.photoDataUrl = draftProfilePhoto;
+        activeUser.name = nameVal;
+        activeUser.nip = nipVal;
+        activeUser.jabatan = jabatanVal;
+        activeUser.area = locationVal;
+        activeUser.phone = phoneVal;
+
+        const accIdx = Array.isArray(state.accounts)
+          ? state.accounts.findIndex((a) => a.id === activeUser.id || a.username === activeUser.username)
+          : -1;
+        if (accIdx !== -1) {
+          state.accounts[accIdx] = {
+            ...state.accounts[accIdx],
+            photoDataUrl: draftProfilePhoto,
+            name: nameVal,
+            nip: nipVal,
+            jabatan: jabatanVal,
+            area: locationVal,
+            phone: phoneVal
+          };
+        }
+
+        if (state.liveGpsByKorlap && state.liveGpsByKorlap[activeUser.id]) {
+          state.liveGpsByKorlap[activeUser.id].address = locationVal;
+        }
+
+        applyHeaderBannerFromUser(activeUser);
+        if (typeof saveState === "function") saveState();
+        if (typeof renderReportSummary === "function") renderReportSummary();
+
+        const client = typeof ensureSupabaseClient === "function" ? ensureSupabaseClient() : null;
+        if (client) {
+          try {
+            await client.from("amp_accounts").upsert({
+              id: activeUser.id,
+              username: activeUser.username,
+              name: nameVal,
+              role: activeUser.role || "KORLAP",
+              pin: activeUser.pin,
+              area: locationVal,
+              street_hint: locationVal,
+              nip: nipVal,
+              jabatan: jabatanVal,
+              phone: phoneVal,
+              photo_data_url: draftProfilePhoto,
+              updated_at: new Date().toISOString()
+            }, { onConflict: "id" });
+          } catch (e) {}
+        }
+
+        const detailNotif = `NIP: ${nipVal} | Jabatan: ${jabatanVal} | Lokasi: ${locationVal} | Telp: ${phoneVal}`;
+        if (typeof broadcastKorlapActivity === "function") {
+          await broadcastKorlapActivity(
+            "UPDATE PROFIL",
+            `${nameVal} (${activeUser.username}) memperbarui profil lengkap`,
+            detailNotif
+          );
+        }
+
+        if (typeof renderAdminNotifFeed === "function") renderAdminNotifFeed();
+
+        const okMsg = "✅ Profil berhasil di-update & notifikasi langsung dikirim ke akun Admin.";
+        setMod11Feedback(okMsg, false);
+        alert(okMsg);
+      }
+
+      const photoInp = document.getElementById("mod11PhotoInput");
+      if (photoInp) {
+        photoInp.addEventListener("change", (ev) => {
+          const file = ev.target && ev.target.files && ev.target.files[0];
+          if (!file) return;
+          compressProfilePhoto(file, (dataUrl) => {
+            draftProfilePhoto = dataUrl;
+            renderProfileAvatarEverywhere(draftProfilePhoto, document.getElementById("mod11NameInput")?.value || (activeUser && activeUser.name));
+            setMod11Feedback("Foto profil siap di-update.", false);
+          });
+        });
+      }
+
+      const btnSave = document.getElementById("btnUpdateMod11Profile");
+      if (btnSave) {
+        btnSave.addEventListener("click", saveMod11Profile);
+      }
+
+      const origSwitchModule = window.switchModule;
+      window.switchModule = function patchedSwitchModule(modId) {
+        const targetId = modId === "mod-14" ? "mod-11" : modId;
+        if (typeof origSwitchModule === "function") origSwitchModule(targetId);
+        if (targetId === "mod-11") populateMod11Form();
+      };
+
+      const origCompleteLogin = window.completeUserLogin;
+      window.completeUserLogin = function patchedCompleteUserLogin(found) {
+        if (typeof origCompleteLogin === "function") origCompleteLogin(found);
+        applyHeaderBannerFromUser(activeUser);
+        populateMod11Form();
+      };
+    })();
   </script>
 </body>
 </html>
