@@ -17,7 +17,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
   <style>
-- { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", Roboto, Arial, sans-serif; }
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", Roboto, Arial, sans-serif; }
     html, body { width: 100%; overflow-x: hidden; background: #071734; color: #0f172a; }
 
     #loginScreen {
@@ -862,6 +862,50 @@
             <div class="mod11-card">
               <div class="mod11-head-title">📋 Log Sesi Perangkat</div>
               <div id="sessionLogContent" style="font-size:12px; color:#334155; line-height:1.5;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- MODUL 12 — WORK ORDER LAPANGAN -->
+        <div id="mod-12" class="module-panel">
+          <div class="card">
+            <div class="card-title">Modul 12 — Work Order Lapangan</div>
+            <div class="card-sub" style="margin-bottom:10px;">Penugasan &amp; progres work order per area PLN dengan persetujuan Admin / Head of Ops</div>
+            <div class="form-grid-2">
+              <div class="field-group"><label>Judul / Jenis Work Order</label><input type="text" id="woTitleInput" placeholder="Contoh: Pembersihan Ruang Panel & Drainase Site" /></div>
+              <div class="field-group"><label>Area / Lokasi PLN</label><input type="text" id="woAreaInput" placeholder="Otomatis mengikuti area akun jika dikosongkan" /></div>
+              <div class="field-group"><label>Prioritas</label><select id="woPriorityInput"><option value="Normal">Normal</option><option value="Tinggi">Tinggi</option><option value="Urgent">Urgent</option></select></div>
+              <div class="field-group"><label>Catatan Instruksi / Progres</label><input type="text" id="woNoteInput" placeholder="Catatan pelaksanaan di lapangan" /></div>
+            </div>
+            <button type="button" class="btn-primary" onclick="addWorkOrderItem()">+ Buat Work Order</button>
+            <div class="table-wrap" style="margin-top:12px;">
+              <table>
+                <thead><tr><th>No. WO / Tgl</th><th>Personel &amp; Area</th><th>Pekerjaan &amp; Catatan</th><th>Status</th><th>Approval</th></tr></thead>
+                <tbody id="workOrderTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- MODUL 13 — PERFORMANCE MANAGEMENT (KPI) -->
+        <div id="mod-13" class="module-panel">
+          <div class="card">
+            <div class="card-title">Modul 13 — Performance Management &amp; KPI</div>
+            <div class="card-sub" style="margin-bottom:10px;">Rekap &amp; penilaian kinerja (Absensi, MCP/DAC, K3 &amp; Ketepatan Laporan)</div>
+            <div id="perfAdminFormBox" class="form-grid-2" style="display:none; margin-bottom:10px; border:1.5px solid #cbd5e1; border-radius:12px; padding:10px; background:#f8fafc;">
+              <div class="field-group"><label>Periode</label><input type="text" id="perfPeriodeInput" value="Desember 2026" /></div>
+              <div class="field-group"><label>Pilih Korlap</label><select id="perfKorlapSelect"></select></div>
+              <div class="field-group"><label>Nilai Absensi (0-100)</label><input type="number" id="perfAbsenInput" min="0" max="100" value="95" /></div>
+              <div class="field-group"><label>Nilai MCP / DAC (0-100)</label><input type="number" id="perfMcpInput" min="0" max="100" value="92" /></div>
+              <div class="field-group"><label>Nilai K3 &amp; SOP (0-100)</label><input type="number" id="perfK3Input" min="0" max="100" value="96" /></div>
+              <div class="field-group"><label>Catatan Evaluasi</label><input type="text" id="perfNoteInput" placeholder="Catatan kinerja bulanan" /></div>
+              <div style="grid-column:1 / -1;"><button type="button" class="btn-primary" style="width:100%;" onclick="savePerformanceScore()">+ Simpan Penilaian Kinerja</button></div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Periode</th><th>Korlap &amp; Area</th><th>Komponen (Abs/MCP/K3)</th><th>Skor Akhir</th><th>Catatan</th></tr></thead>
+                <tbody id="performanceTableBody"></tbody>
+              </table>
             </div>
           </div>
         </div>
@@ -2626,6 +2670,225 @@
         if (typeof origCompleteLogin === "function") origCompleteLogin(found);
         applyHeaderBannerFromUser(activeUser);
         populateMod11Form();
+      };
+    })();
+
+    (function initAdditiveOperationalModules() {
+      const LIVE_60S_MS = 60000;
+      let live60sTimer = null;
+
+      if (!Array.isArray(state.workOrders)) state.workOrders = [];
+      if (!Array.isArray(state.performanceScores)) state.performanceScores = [];
+      if (!Array.isArray(state.trackingHistory)) state.trackingHistory = [];
+
+      function appendTrackingHistory(actor, gpsObj) {
+        if (!actor || !gpsObj) return;
+        const now = new Date();
+        const label = now.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" }) + " WIB";
+        state.trackingHistory.unshift({
+          id: "TRK-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
+          tanggal: now.toISOString().slice(0, 10),
+          waktu: label,
+          korlapId: actor.id,
+          korlapName: actor.name,
+          area: actor.area,
+          lat: Number(gpsObj.lat),
+          lng: Number(gpsObj.lng),
+          accuracy: Number(gpsObj.accuracy || 25),
+          address: gpsObj.address || actor.area
+        });
+        if (state.trackingHistory.length > 200) state.trackingHistory.length = 200;
+      }
+
+      async function run60SecLiveTrackingTick() {
+        if (!activeUser) return;
+        const nowLabel = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" }) + " WIB";
+
+        if (!isAdminUser(activeUser) && state.liveGpsByKorlap && state.liveGpsByKorlap[activeUser.id]) {
+          const cur = state.liveGpsByKorlap[activeUser.id];
+          cur.updatedAt = nowLabel;
+          cur.updatedAtMs = Date.now();
+          appendTrackingHistory(activeUser, cur);
+          saveStateLocalOnly();
+          if (typeof pushKorlapGpsToSupabase === "function") {
+            await pushKorlapGpsToSupabase(cur, true);
+          }
+          const client = typeof ensureSupabaseClient === "function" ? ensureSupabaseClient() : null;
+          if (client) {
+            try {
+              await client.from("amp_tracking_logs").insert({
+                id: "TRK-" + Date.now() + "-" + activeUser.id,
+                korlap_id: activeUser.id,
+                korlap_name: activeUser.name,
+                area: activeUser.area,
+                lat: Number(cur.lat),
+                lng: Number(cur.lng),
+                accuracy: Number(cur.accuracy || 25),
+                address: cur.address || activeUser.area,
+                recorded_label: nowLabel
+              });
+            } catch (e) {}
+          }
+        }
+
+        if (isAdminUser(activeUser) && typeof fetchAllKorlapGpsFromSupabase === "function") {
+          await fetchAllKorlapGpsFromSupabase(false);
+          if (typeof updateRadarMarkersAndList === "function") updateRadarMarkersAndList();
+        }
+      }
+
+      function ensure60SecIntervalStarted() {
+        if (live60sTimer) clearInterval(live60sTimer);
+        live60sTimer = setInterval(run60SecLiveTrackingTick, LIVE_60S_MS);
+      }
+
+      function populatePerfKorlapSelect() {
+        const sel = document.getElementById("perfKorlapSelect");
+        if (!sel || typeof getKorlapAccounts !== "function") return;
+        sel.innerHTML = getKorlapAccounts().map((k) => `<option value="${escapeHtmlAttr(k.id)}">${escapeHtmlText(k.name)} (${escapeHtmlText(k.area)})</option>`).join("");
+      }
+
+      window.addWorkOrderItem = async function addWorkOrderItem() {
+        if (!activeUser) return;
+        const title = (document.getElementById("woTitleInput")?.value || "").trim();
+        const area = ((document.getElementById("woAreaInput")?.value || "").trim()) || activeUser.area;
+        const priority = document.getElementById("woPriorityInput")?.value || "Normal";
+        const note = ((document.getElementById("woNoteInput")?.value || "").trim()) || "-";
+        if (!title) { alert("Judul / jenis Work Order wajib diisi."); return; }
+
+        const item = {
+          id: "WO-" + Date.now(),
+          noWo: "WO-" + String(state.workOrders.length + 1).padStart(3, "0"),
+          tanggal: new Date().toISOString().slice(0, 10),
+          korlapId: activeUser.id,
+          korlapName: activeUser.name,
+          area,
+          judul: title,
+          prioritas: priority,
+          status: "Open",
+          catatan: note,
+          approved: false,
+          approvedBy: ""
+        };
+        state.workOrders.unshift(item);
+        document.getElementById("woTitleInput").value = "";
+        document.getElementById("woAreaInput").value = "";
+        document.getElementById("woNoteInput").value = "";
+        saveState();
+        renderWorkOrders();
+        if (!isAdminUser(activeUser) && typeof broadcastKorlapActivity === "function") {
+          await broadcastKorlapActivity("WORK ORDER", `${item.noWo}: ${title} [${priority}]`, `Area: ${area}`);
+        }
+      };
+
+      window.toggleApproveWorkOrder = function toggleApproveWorkOrder(id) {
+        if (!isAdminUser(activeUser)) return;
+        const item = state.workOrders.find((w) => w.id === id);
+        if (!item) return;
+        item.approved = !item.approved;
+        item.approvedBy = item.approved ? activeUser.username : "";
+        item.status = item.approved ? "Selesai" : "Open";
+        saveState();
+        renderWorkOrders();
+      };
+
+      function renderWorkOrders() {
+        const body = document.getElementById("workOrderTableBody");
+        if (!body || !activeUser) return;
+        const list = isAdminUser(activeUser) ? state.workOrders : state.workOrders.filter((w) => w.korlapId === activeUser.id);
+        body.innerHTML = list.length ? list.map((w) => {
+          const stCls = w.status === "Selesai" ? "st-selesai" : (w.prioritas === "Urgent" ? "st-kendala" : "st-rencana");
+          return `<tr>
+            <td><strong>${escapeHtmlText(w.noWo)}</strong><br/><small>${escapeHtmlText(w.tanggal)}</small></td>
+            <td><strong>${escapeHtmlText(w.korlapName)}</strong><br/><small>${escapeHtmlText(w.area)}</small></td>
+            <td><strong>${escapeHtmlText(w.judul)}</strong><br/><small>${escapeHtmlText(w.catatan || "-")}</small></td>
+            <td><span class="status-chip ${stCls}">${escapeHtmlText(w.status)} • ${escapeHtmlText(w.prioritas)}</span></td>
+            <td>${renderApprovalCell(w, `toggleApproveWorkOrder('${w.id}')`)}</td>
+          </tr>`;
+        }).join("") : `<tr><td colspan="5" style="text-align:center; padding:12px; color:#64748b;">Belum ada Work Order.</td></tr>`;
+      }
+
+      window.savePerformanceScore = async function savePerformanceScore() {
+        if (!activeUser || !isAdminUser(activeUser)) return;
+        const korlapId = document.getElementById("perfKorlapSelect")?.value;
+        const korlap = (state.accounts || []).find((a) => a.id === korlapId);
+        if (!korlap) return;
+        const periode = ((document.getElementById("perfPeriodeInput")?.value || "").trim()) || "Periode Aktif";
+        const absScore = Math.max(0, Math.min(100, Number(document.getElementById("perfAbsenInput")?.value || 0)));
+        const mcpScore = Math.max(0, Math.min(100, Number(document.getElementById("perfMcpInput")?.value || 0)));
+        const k3Score = Math.max(0, Math.min(100, Number(document.getElementById("perfK3Input")?.value || 0)));
+        const total = Math.round(((absScore + mcpScore + k3Score) / 3) * 10) / 10;
+        const catatan = ((document.getElementById("perfNoteInput")?.value || "").trim()) || "Terevaluasi";
+
+        state.performanceScores.unshift({
+          id: "PRF-" + Date.now(),
+          periode,
+          korlapId: korlap.id,
+          korlapName: korlap.name,
+          area: korlap.area,
+          absScore,
+          mcpScore,
+          k3Score,
+          total,
+          catatan
+        });
+        document.getElementById("perfNoteInput").value = "";
+        saveState();
+        renderPerformanceScores();
+      };
+
+      function renderPerformanceScores() {
+        const body = document.getElementById("performanceTableBody");
+        const adminBox = document.getElementById("perfAdminFormBox");
+        if (!body || !activeUser) return;
+        const admin = isAdminUser(activeUser);
+        if (adminBox) adminBox.style.display = admin ? "grid" : "none";
+        if (admin) populatePerfKorlapSelect();
+
+        const list = admin ? state.performanceScores : state.performanceScores.filter((p) => p.korlapId === activeUser.id);
+        body.innerHTML = list.length ? list.map((p) => `<tr>
+          <td><strong>${escapeHtmlText(p.periode)}</strong></td>
+          <td><strong>${escapeHtmlText(p.korlapName)}</strong><br/><small>${escapeHtmlText(p.area)}</small></td>
+          <td>Abs: <strong>${p.absScore}</strong> | MCP: <strong>${p.mcpScore}</strong> | K3: <strong>${p.k3Score}</strong></td>
+          <td><span class="status-chip st-selesai">${p.total}</span></td>
+          <td>${escapeHtmlText(p.catatan || "-")}</td>
+        </tr>`).join("") : `<tr><td colspan="5" style="text-align:center; padding:12px; color:#64748b;">Belum ada data penilaian kinerja.</td></tr>`;
+      }
+
+      const origBuildNav = window.buildModulesNav;
+      window.buildModulesNav = function patchedBuildModulesNav() {
+        if (typeof origBuildNav === "function") origBuildNav();
+        const nav = document.getElementById("modulesNav");
+        if (!nav) return;
+        [
+          { id: "mod-12", label: "12. Work Order" },
+          { id: "mod-13", label: "13. Kinerja & KPI" }
+        ].forEach((extra) => {
+          if (!nav.querySelector(`[data-target="${extra.id}"]`)) {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "mod-tile-btn";
+            btn.dataset.target = extra.id;
+            btn.textContent = extra.label;
+            btn.onclick = () => switchModule(extra.id);
+            nav.appendChild(btn);
+          }
+        });
+      };
+
+      const origRenderAll = window.renderAllViews;
+      window.renderAllViews = function patchedRenderAllViews() {
+        if (typeof origRenderAll === "function") origRenderAll();
+        renderWorkOrders();
+        renderPerformanceScores();
+      };
+
+      const origCompleteLogin = window.completeUserLogin;
+      window.completeUserLogin = function patchedCompleteLoginWith60s(found) {
+        if (typeof origCompleteLogin === "function") origCompleteLogin(found);
+        ensure60SecIntervalStarted();
+        renderWorkOrders();
+        renderPerformanceScores();
       };
     })();
   </script>
