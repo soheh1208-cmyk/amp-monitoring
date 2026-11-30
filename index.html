@@ -522,6 +522,18 @@
             <div id="korlapRadarMap"></div>
             <div class="korlap-list-caption" id="korlapListCaption">Daftar titik koordinat terkini Korlap (klik item untuk fokus di peta):</div>
             <div class="korlap-roster-list" id="korlapRosterList"></div>
+            <div style="margin-top:10px; border-top:1px dashed #cbd5e1; padding-top:8px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px;">
+                <span style="font-size:11.5px; font-weight:900; color:#0b1f44;">🕒 Log Riwayat Live GPS (Interval 60 Detik)</span>
+                <button type="button" class="btn-secondary" style="padding:4px 8px; font-size:10px; min-height:28px;" onclick="exportTrackingHistoryCsv()">⬇️ Log 60d (.CSV)</button>
+              </div>
+              <div class="table-wrap" style="max-height:175px; overflow-y:auto;">
+                <table>
+                  <thead><tr><th>Waktu</th><th>Korlap</th><th>Koordinat &amp; Akurasi</th><th>Lokasi</th></tr></thead>
+                  <tbody id="trackingHistoryAdminBody"></tbody>
+                </table>
+              </div>
+            </div>
           </div>
 
           <div class="radar-card-box" id="korlapRestrictedRadarCard" style="display:none;">
@@ -529,6 +541,10 @@
               <strong>🔒 Akses Radar GPS &amp; Rekap Seluruh Korlap Dibatasi</strong><br/>
               Radar pemantauan GPS dan rekap seluruh data Korlap hanya dapat diakses oleh akun <strong>Admin / Head of Operation</strong>.<br/>
               <span id="korlapOwnGpsStatus" style="display:inline-block; margin-top:6px; font-weight:700;">Status GPS perangkat Anda: menunggu izin lokasi...</span>
+              <div style="margin-top:8px; font-size:11px; color:#334155;">
+                📡 Sinkronisasi GPS otomatis aktif setiap <strong>60 detik</strong> ke Radar Pusat &amp; log riwayat.
+                <div id="korlapOwnTrackingPreview" style="margin-top:4px; font-weight:700; color:#0b1f44;">Belum ada log 60 detik tercatat di sesi ini.</div>
+              </div>
             </div>
           </div>
 
@@ -1237,6 +1253,7 @@
         jobLogs: [{ id: "JOB-INIT-1", waktu: "08:05 WIB", korlapId: "Dede_Rusmana", korlap: "Dede Rusmana", area: "UPT Bekasi & ULTG Cikarang", uraian: "Pembersihan lobby, toilet & pengecekan area", sla: "99%", ket: "Sesuai SOP", approved: false, approvedBy: "", photos: { temuan: "", before: "", progress: "", after: "" } }],
         findings: [{ id: "FND-INIT-1", tgl: "2026-11-27", korlapId: "Dede_Rusmana", korlapName: "Dede Rusmana", lokasi: "UPT Bekasi & ULTG Cikarang", temuan: "Pembersihan daun gugur area halaman pagi hari", catatan: "Pembersihan rutin harian selesai", pic: "Dede Rusmana", status: "Selesai", photoDataUrl: "", approved: false, approvedBy: "" }],
         mrRequests: [], workPermits: [], crashPrograms: [],
+        workOrders: [], performanceScores: [], trackingHistory: [],
         supabase: { url: DEFAULT_SUPABASE_URL, key: DEFAULT_SUPABASE_KEY }
       };
     }
@@ -1252,6 +1269,9 @@
             if (!Array.isArray(parsed.mrRequests)) parsed.mrRequests = [];
             if (!Array.isArray(parsed.workPermits)) parsed.workPermits = [];
             if (!Array.isArray(parsed.crashPrograms)) parsed.crashPrograms = [];
+            if (!Array.isArray(parsed.workOrders)) parsed.workOrders = [];
+            if (!Array.isArray(parsed.performanceScores)) parsed.performanceScores = [];
+            if (!Array.isArray(parsed.trackingHistory)) parsed.trackingHistory = [];
             delete parsed.materials;
             return parsed;
           }
@@ -1403,7 +1423,19 @@
       try {
         await client.from("amp_shared_state").upsert({
           id: "MAIN_OPERATIONAL_STATE",
-          payload: { mcpRows: state.mcpRows, jobLogs: state.jobLogs, findings: state.findings, mrRequests: state.mrRequests, workPermits: state.workPermits, crashPrograms: state.crashPrograms, attendanceLogs: (state.attendanceLogs || []).slice(0, 35), notifications: (state.notifications || []).slice(0, 60) },
+          payload: {
+            mcpRows: state.mcpRows,
+            jobLogs: state.jobLogs,
+            findings: state.findings,
+            mrRequests: state.mrRequests,
+            workPermits: state.workPermits,
+            crashPrograms: state.crashPrograms,
+            workOrders: state.workOrders || [],
+            performanceScores: state.performanceScores || [],
+            trackingHistory: (state.trackingHistory || []).slice(0, 120),
+            attendanceLogs: (state.attendanceLogs || []).slice(0, 35),
+            notifications: (state.notifications || []).slice(0, 60)
+          },
           updated_by: activeUser ? activeUser.username : "SYSTEM", updated_at: new Date().toISOString()
         }, { onConflict: "id" });
       } catch (e) {}
@@ -1423,6 +1455,9 @@
         if (Array.isArray(p.mrRequests)) state.mrRequests = p.mrRequests;
         if (Array.isArray(p.workPermits)) state.workPermits = p.workPermits;
         if (Array.isArray(p.crashPrograms)) state.crashPrograms = p.crashPrograms;
+        if (Array.isArray(p.workOrders)) state.workOrders = p.workOrders;
+        if (Array.isArray(p.performanceScores)) state.performanceScores = p.performanceScores;
+        if (Array.isArray(p.trackingHistory)) state.trackingHistory = p.trackingHistory;
         if (Array.isArray(p.attendanceLogs)) state.attendanceLogs = p.attendanceLogs;
         if (Array.isArray(p.notifications)) p.notifications.forEach((n) => receiveAdminNotification(n, false));
         saveStateLocalOnly();
@@ -2700,40 +2735,96 @@
         if (state.trackingHistory.length > 200) state.trackingHistory.length = 200;
       }
 
+      function renderTrackingHistoryTables() {
+        const list = Array.isArray(state.trackingHistory) ? state.trackingHistory : [];
+        const adminBody = document.getElementById("trackingHistoryAdminBody");
+        if (adminBody) {
+          adminBody.innerHTML = list.length ? list.slice(0, 30).map((t) => {
+            const gmaps = `https://www.google.com/maps?q=${Number(t.lat)},${Number(t.lng)}`;
+            return `<tr>
+              <td><strong>${escapeHtmlText(t.waktu)}</strong><br/><small>${escapeHtmlText(t.tanggal)}</small></td>
+              <td><strong>${escapeHtmlText(t.korlapName)}</strong><br/><small>${escapeHtmlText(t.area)}</small></td>
+              <td>${Number(t.lat).toFixed(5)}, ${Number(t.lng).toFixed(5)}<br/><small>±${t.accuracy || 25}m</small> • <a class="gmaps-link" href="${gmaps}" target="_blank" rel="noopener">Maps</a></td>
+              <td><small>${escapeHtmlText(t.address || "-")}</small></td>
+            </tr>`;
+          }).join("") : `<tr><td colspan="4" style="text-align:center; padding:10px; color:#64748b;">Menunggu log tracking 60 detik dari perangkat Korlap...</td></tr>`;
+        }
+
+        const ownPrev = document.getElementById("korlapOwnTrackingPreview");
+        if (ownPrev && activeUser && !isAdminUser(activeUser)) {
+          const mine = list.filter((t) => t.korlapId === activeUser.id);
+          if (mine.length > 0) {
+            const latest = mine[0];
+            ownPrev.textContent = `Log terakhir (${latest.waktu}): ${Number(latest.lat).toFixed(5)}, ${Number(latest.lng).toFixed(5)} (±${latest.accuracy}m) • Total log tersimpan: ${mine.length}`;
+          }
+        }
+      }
+
+      window.exportTrackingHistoryCsv = function exportTrackingHistoryCsv() {
+        if (!activeUser || !isAdminUser(activeUser)) return;
+        const list = Array.isArray(state.trackingHistory) ? state.trackingHistory : [];
+        const lines = ["Tanggal,Waktu,Korlap_ID,Nama_Korlap,Area,Latitude,Longitude,Akurasi_Meter,Alamat"];
+        list.forEach((t) => {
+          lines.push(`"${t.tanggal}","${t.waktu}","${t.korlapId}","${t.korlapName}","${t.area}",${t.lat},${t.lng},${t.accuracy || 25},"${(t.address || "").replace(/"/g, "'")}"`);
+        });
+        downloadCsvFile(lines.join("\n"), "Riwayat_Live_Tracking_60Detik_AMP.csv");
+      };
+
+      function getFreshGeoPositionOnce(timeoutMs = 8000) {
+        return new Promise((resolve) => {
+          if (!navigator.geolocation) { resolve(null); return; }
+          navigator.geolocation.getCurrentPosition(
+            (pos) => resolve(pos),
+            () => resolve(null),
+            { enableHighAccuracy: true, timeout: timeoutMs, maximumAge: 15000 }
+          );
+        });
+      }
+
       async function run60SecLiveTrackingTick() {
         if (!activeUser) return;
         const nowLabel = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" }) + " WIB";
 
-        if (!isAdminUser(activeUser) && state.liveGpsByKorlap && state.liveGpsByKorlap[activeUser.id]) {
-          const cur = state.liveGpsByKorlap[activeUser.id];
-          cur.updatedAt = nowLabel;
-          cur.updatedAtMs = Date.now();
-          appendTrackingHistory(activeUser, cur);
-          saveStateLocalOnly();
-          if (typeof pushKorlapGpsToSupabase === "function") {
-            await pushKorlapGpsToSupabase(cur, true);
+        if (!isAdminUser(activeUser)) {
+          const freshPos = await getFreshGeoPositionOnce(8000);
+          if (freshPos && typeof applyDevicePosition === "function") {
+            await applyDevicePosition(freshPos);
           }
-          const client = typeof ensureSupabaseClient === "function" ? ensureSupabaseClient() : null;
-          if (client) {
-            try {
-              await client.from("amp_tracking_logs").insert({
-                id: "TRK-" + Date.now() + "-" + activeUser.id,
-                korlap_id: activeUser.id,
-                korlap_name: activeUser.name,
-                area: activeUser.area,
-                lat: Number(cur.lat),
-                lng: Number(cur.lng),
-                accuracy: Number(cur.accuracy || 25),
-                address: cur.address || activeUser.area,
-                recorded_label: nowLabel
-              });
-            } catch (e) {}
+          if (state.liveGpsByKorlap && state.liveGpsByKorlap[activeUser.id]) {
+            const cur = state.liveGpsByKorlap[activeUser.id];
+            cur.updatedAt = nowLabel;
+            cur.updatedAtMs = Date.now();
+            appendTrackingHistory(activeUser, cur);
+            saveState();
+            renderTrackingHistoryTables();
+            if (typeof pushKorlapGpsToSupabase === "function") {
+              await pushKorlapGpsToSupabase(cur, true);
+            }
+            const client = typeof ensureSupabaseClient === "function" ? ensureSupabaseClient() : null;
+            if (client) {
+              try {
+                await client.from("amp_tracking_logs").insert({
+                  id: "TRK-" + Date.now() + "-" + activeUser.id,
+                  korlap_id: activeUser.id,
+                  korlap_name: activeUser.name,
+                  area: activeUser.area,
+                  lat: Number(cur.lat),
+                  lng: Number(cur.lng),
+                  accuracy: Number(cur.accuracy || 25),
+                  address: cur.address || activeUser.area,
+                  recorded_label: nowLabel
+                });
+              } catch (e) {}
+            }
           }
         }
 
-        if (isAdminUser(activeUser) && typeof fetchAllKorlapGpsFromSupabase === "function") {
-          await fetchAllKorlapGpsFromSupabase(false);
+        if (isAdminUser(activeUser)) {
+          if (typeof fetchAllKorlapGpsFromSupabase === "function") {
+            await fetchAllKorlapGpsFromSupabase(false);
+          }
           if (typeof updateRadarMarkersAndList === "function") updateRadarMarkersAndList();
+          renderTrackingHistoryTables();
         }
       }
 
@@ -2742,10 +2833,19 @@
         live60sTimer = setInterval(run60SecLiveTrackingTick, LIVE_60S_MS);
       }
 
+      const logoutBtn = document.getElementById("btnLogout");
+      if (logoutBtn) {
+        logoutBtn.addEventListener("click", () => {
+          if (live60sTimer) { clearInterval(live60sTimer); live60sTimer = null; }
+        });
+      }
+
       function populatePerfKorlapSelect() {
         const sel = document.getElementById("perfKorlapSelect");
         if (!sel || typeof getKorlapAccounts !== "function") return;
+        const prevVal = sel.value;
         sel.innerHTML = getKorlapAccounts().map((k) => `<option value="${escapeHtmlAttr(k.id)}">${escapeHtmlText(k.name)} (${escapeHtmlText(k.area)})</option>`).join("");
+        if (prevVal) sel.value = prevVal;
       }
 
       window.addWorkOrderItem = async function addWorkOrderItem() {
@@ -2820,7 +2920,7 @@
         const total = Math.round(((absScore + mcpScore + k3Score) / 3) * 10) / 10;
         const catatan = ((document.getElementById("perfNoteInput")?.value || "").trim()) || "Terevaluasi";
 
-        state.performanceScores.unshift({
+        const scoreItem = {
           id: "PRF-" + Date.now(),
           periode,
           korlapId: korlap.id,
@@ -2831,10 +2931,31 @@
           k3Score,
           total,
           catatan
-        });
+        };
+        state.performanceScores.unshift(scoreItem);
         document.getElementById("perfNoteInput").value = "";
         saveState();
         renderPerformanceScores();
+
+        const client = typeof ensureSupabaseClient === "function" ? ensureSupabaseClient() : null;
+        if (client) {
+          try {
+            await client.from("amp_performance_scores").upsert({
+              id: scoreItem.id,
+              periode: scoreItem.periode,
+              korlap_id: scoreItem.korlapId,
+              korlap_name: scoreItem.korlapName,
+              area: scoreItem.area,
+              absensi_score: scoreItem.absScore,
+              mcp_score: scoreItem.mcpScore,
+              k3_score: scoreItem.k3Score,
+              total_score: scoreItem.total,
+              catatan: scoreItem.catatan,
+              updated_at: new Date().toISOString()
+            }, { onConflict: "id" });
+          } catch (e) {}
+        }
+        alert(`Penilaian kinerja ${korlap.name} (${periode}) tersimpan dengan skor ${total}.`);
       };
 
       function renderPerformanceScores() {
@@ -2881,6 +3002,7 @@
         if (typeof origRenderAll === "function") origRenderAll();
         renderWorkOrders();
         renderPerformanceScores();
+        renderTrackingHistoryTables();
       };
 
       const origCompleteLogin = window.completeUserLogin;
@@ -2889,6 +3011,7 @@
         ensure60SecIntervalStarted();
         renderWorkOrders();
         renderPerformanceScores();
+        renderTrackingHistoryTables();
       };
     })();
   </script>
