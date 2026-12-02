@@ -17,6 +17,7 @@
     window.AMP_GOOGLE_MAPS_DEFAULT_KEY = "";
     window.AMP_GOOGLE_MAPS_MAP_ID = ""; // Opsional: Isi Map ID Google Cloud jika ingin mengaktifkan AdvancedMarkerElement penuh
   </script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
   <style>
@@ -207,7 +208,7 @@
     .radar-sub-strip { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; font-size: 10.5px; color: #334155; margin-bottom: 8px; }
     .badge-active-dots { background: #0b1f44; color: #ffffff; font-weight: 800; padding: 2px 8px; border-radius: 999px; font-size: 10px; }
 
-    /* ================= UPGRADE: AMP GOOGLE MAPS LIVE TRACKING CENTER (GOJEK/GRAB EXPERIENCE) ================= */
+    /* ================= UPGRADE: AMP OPENSTREETMAP LIVE TRACKING CENTER (GOJEK/GRAB EXPERIENCE) ================= */
     :root {
       --amp-navy: #0b1f44;
       --amp-navy-deep: #06132b;
@@ -872,7 +873,7 @@
           <div class="radar-card-box" id="adminRadarCard" style="display:none;">
             <div class="radar-card-top">
               <div>
-                <div class="radar-card-title">🛰️ AMP Employee Live Tracking Center — Google Maps Realtime</div>
+                <div class="radar-card-title">🛰️ AMP Employee Live Tracking Center — OpenStreetMap Realtime</div>
                 <div style="font-size:10.5px; color:#475569; margin-top:2px;">Pemantauan langsung pergerakan 15 Korlap (Gojek/Grab Live Experience)</div>
               </div>
               <button type="button" class="btn-refresh-blue" onclick="triggerLiveGpsOnce()">🔄 Sync Live</button>
@@ -924,7 +925,7 @@
               <button type="button" class="amp-ctrl-btn" onclick="toggleRouteHistoryDrawer()">🛣️ RIWAYAT PERJALANAN</button>
             </div>
 
-            <!-- WORKSPACE SPLIT: GOOGLE MAPS UTAMA + PANEL ROSTER KORLAP -->
+            <!-- WORKSPACE SPLIT: OPENSTREETMAP UTAMA + PANEL ROSTER KORLAP -->
             <div class="amp-live-workspace">
               <div id="korlapRadarMapWrap">
                 <div id="korlapRadarMap"></div>
@@ -932,11 +933,11 @@
                 <div class="gmaps-missing-overlay" id="gmapsMissingOverlay" style="display:none;">
                   <div class="gmaps-missing-card">
                     <div style="font-size:28px; margin-bottom:6px;">🗺️</div>
-                    <div style="font-size:14px; font-weight:900; color:#ffffff; margin-bottom:6px;">Konfigurasi Google Maps API Key Belum Dilakukan</div>
+                    <div style="font-size:14px; font-weight:900; color:#ffffff; margin-bottom:6px;">Peta OpenStreetMap belum dapat dimuat</div>
                     <div style="font-size:11.5px; color:#dbeafe; line-height:1.5; margin-bottom:12px;">
-                      Sesuai standar resmi AMP, peta radar menggunakan <strong>Google Maps JavaScript API</strong> resmi (tanpa peta simulasi/tile tidak resmi). Silakan masukkan <strong>Google Maps API Key</strong> Anda di <strong>Modul 8 — Pengaturan</strong> untuk mengaktifkan peta langsung.
+                      Peta AMP menggunakan <strong>OpenStreetMap + Leaflet</strong> dan tidak memerlukan Google Maps API Key atau billing Google Cloud. Pastikan koneksi internet aktif, lalu muat ulang aplikasi.
                     </div>
-                    <button type="button" class="amp-ctrl-btn sky" onclick="switchModule('mod-8')">⚙️ Buka Modul 8 &amp; Isi API Key</button>
+                    <button type="button" class="amp-ctrl-btn sky" onclick="initRadarMap()">↻ Muat Ulang Peta</button>
                   </div>
                 </div>
               </div>
@@ -980,7 +981,7 @@
                 <button type="button" class="amp-ctrl-btn" onclick="exportTrackingHistoryCsv()">⬇️ Ekspor CSV</button>
               </div>
               <div id="routeHistoryStatsBar" style="font-size:11px; font-weight:700; color:#0b1f44; background:#ffffff; border:1px solid #bae6fd; border-radius:8px; padding:7px 9px;">
-                Pilih Korlap dan tanggal untuk menampilkan jalur perjalanan (Start → Finish) di Google Maps.
+                Pilih Korlap dan tanggal untuk menampilkan jalur perjalanan (Start → Finish) di OpenStreetMap.
               </div>
               <div id="routePointsTableWrap" class="table-wrap" style="display:none; max-height:170px; overflow-y:auto; margin-top:8px;">
                 <table>
@@ -1283,8 +1284,7 @@
 
             <div id="adminSettingsContent">
               <div class="form-grid-2">
-                <div class="field-group"><label>Google Maps JavaScript API Key (Resmi)</label><input type="text" id="gmapsApiKeyInput" placeholder="AIzaSy..." /></div>
-                <div class="field-group"><label>Google Maps Map ID (Opsional untuk AdvancedMarkerElement)</label><input type="text" id="gmapsMapIdInput" placeholder="Contoh: DEMO_MAP_ID atau kosongkan" /></div>
+                <div class="field-group" style="grid-column:1/-1;"><label>Peta Live Tracking</label><div style="padding:9px 11px;border:1px solid #bae6fd;background:#f0f9ff;border-radius:8px;font-size:12px;color:#0b1f44;">OpenStreetMap + Leaflet aktif. Tidak memerlukan Google Maps API Key maupun billing Google Cloud.</div></div>
                 <div class="field-group"><label>Supabase Project URL</label><input type="text" id="sbUrlInput" placeholder="https://xxxx.supabase.co" /></div>
                 <div class="field-group"><label>Supabase Anon Key</label><input type="text" id="sbKeyInput" placeholder="eyJ..." /></div>
               </div>
@@ -1973,35 +1973,18 @@
 
     /* ================= AMP LIVE TRACKING ENGINE (SUPABASE REALTIME + ADAPTIVE GPS + OFFLINE QUEUE) ================= */
     const AMP_GPS_OFFLINE_QUEUE_KEY = "AMP_GPS_OFFLINE_QUEUE_V1";
-    const AMP_GMAPS_CONFIG_KEY = "AMP_GMAPS_CONFIG_V1";
     let totalLiveGpsUpdatesCount = 0;
     let lastUploadedCoordsByUser = {};
     let korlapLiveTrails = {}; // { [korlapId]: [{ lat, lng, ts, speed, heading }] }
-    let activePolylineByKorlap = {}; // Google Maps Polylines for live session
+    let activePolylineByKorlap = {}; // Leaflet polylines for live session
     let historyRoutePolyline = null, historyStartMarker = null, historyEndMarker = null, historyReplayMarker = null;
     let historyReplayTimer = null, historyReplayPoints = [], historyReplayIndex = 0;
     let selectedKorlapId = null;
-    let gmapsApiLoaded = false, gmapsLoadPromise = null, gmapsLoadFailedMsg = "";
+    let leafletLoadPromise = null, leafletLoadFailedMsg = "";
     let ampInfoWindow = null, ampMyLocationMarker = null;
     let markerAnimFrames = {}; // { [korlapId]: rafId }
     let markerCurrentCoords = {}; // { [korlapId]: { lat, lng, heading } }
     let statusTickTimer = null;
-
-    function getGoogleMapsCredentials() {
-      const params = new URLSearchParams(window.location.search || "");
-      const qKey = params.get("gmaps_key");
-      const qMapId = params.get("gmaps_map_id");
-      let stored = {};
-      try { stored = JSON.parse(localStorage.getItem(AMP_GMAPS_CONFIG_KEY) || "{}"); } catch (e) {}
-      if (qKey) {
-        stored.apiKey = decodeURIComponent(qKey).trim();
-        if (qMapId) stored.mapId = decodeURIComponent(qMapId).trim();
-        try { localStorage.setItem(AMP_GMAPS_CONFIG_KEY, JSON.stringify(stored)); } catch (e) {}
-      }
-      const apiKey = (stored.apiKey || (state.supabase && state.supabase.gmapsApiKey) || window.AMP_GOOGLE_MAPS_DEFAULT_KEY || "").trim();
-      const mapId = (stored.mapId || (state.supabase && state.supabase.gmapsMapId) || window.AMP_GOOGLE_MAPS_MAP_ID || "").trim();
-      return { apiKey, mapId };
-    }
 
     function computeDistanceMeters(lat1, lng1, lat2, lng2) {
       const R = 6371000;
@@ -2304,7 +2287,7 @@
               updateLiveDashboardKpis();
               renderKorlapRosterListOnly();
               renderManpowerTable();
-              if (autoFollowKorlapId === nextRow.korlap_id && radarMap && window.google && window.google.maps) {
+              if (autoFollowKorlapId === nextRow.korlap_id && radarMap) {
                 radarMap.panTo({ lat: Number(nextRow.lat), lng: Number(nextRow.lng) });
               }
             }
@@ -2613,12 +2596,7 @@
       if (appShellEl) appShellEl.classList.toggle("admin-live-wide", isAdminUser(found));
       if (isAdminUser(found)) {
         const creds = getSupabaseCredentials();
-        const gCreds = getGoogleMapsCredentials();
         document.getElementById("sbUrlInput").value = creds.url; document.getElementById("sbKeyInput").value = creds.key;
-        const gmKeyEl = document.getElementById("gmapsApiKeyInput");
-        const gmIdEl = document.getElementById("gmapsMapIdInput");
-        if (gmKeyEl) gmKeyEl.value = gCreds.apiKey;
-        if (gmIdEl) gmIdEl.value = gCreds.mapId;
         renderAdminNotifFeed(); initRadarMap();
       } else {
         document.getElementById("adminNotifDrawer").classList.remove("open");
@@ -2721,56 +2699,46 @@
       document.getElementById(modId).classList.add("active");
       document.querySelectorAll(".mod-tile-btn").forEach((t) => t.classList.toggle("active", t.dataset.target === modId));
       document.querySelectorAll(".bnav-btn").forEach((b) => b.classList.toggle("active", b.dataset.bnav === modId));
-      if (modId === "mod-1" && isAdminUser(activeUser) && radarMap && window.google && window.google.maps) setTimeout(() => window.google.maps.event.trigger(radarMap, "resize"), 120);
+      if (modId === "mod-1" && isAdminUser(activeUser) && radarMap) setTimeout(() => radarMap.invalidateSize(), 120);
       if (modId === "mod-3") { refreshAccurateGpsDetail(false); renderAttendanceHistory(); } else stopSelfieCamera();
       if (modId === "mod-8") syncMod8SettingsUi();
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
-    /* ================= GOOGLE MAPS OFFICIAL API + GOJEK/GRAB SMOOTH LIVE MARKERS ================= */
-    function loadGoogleMapsApi(apiKey) {
-      if (window.google && window.google.maps) {
-        gmapsApiLoaded = true;
-        return Promise.resolve(true);
-      }
-      if (!apiKey) return Promise.resolve(false);
-      if (gmapsLoadPromise) return gmapsLoadPromise;
-
-      gmapsLoadPromise = new Promise((resolve) => {
-        window.__ampGoogleMapsAuthFailed = function () {
-          gmapsLoadFailedMsg = "Google Maps API Key ditolak / kuota billing belum aktif di Google Cloud Console.";
-          showGoogleMapsMissingOverlay(gmapsLoadFailedMsg);
-          resolve(false);
-        };
-        window.gm_authFailure = window.__ampGoogleMapsAuthFailed;
-
+    /* ================= OPENSTREETMAP + LEAFLET LIVE TRACKING ================= */
+    function loadLeafletApi() {
+      if (window.L && window.L.map) return Promise.resolve(true);
+      if (leafletLoadPromise) return leafletLoadPromise;
+      leafletLoadPromise = new Promise((resolve) => {
+        const existingCss = document.querySelector('link[data-amp-leaflet="1"]');
+        if (!existingCss) {
+          const css = document.createElement("link");
+          css.rel = "stylesheet";
+          css.href = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
+          css.dataset.ampLeaflet = "1";
+          document.head.appendChild(css);
+        }
         const script = document.createElement("script");
-        script.id = "ampGoogleMapsSdkScript";
+        script.src = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
         script.async = true;
-        script.defer = true;
-        script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}&libraries=marker,geometry&v=weekly`;
-        script.onload = () => {
-          gmapsApiLoaded = !!(window.google && window.google.maps);
-          resolve(gmapsApiLoaded);
-        };
+        script.onload = () => resolve(!!(window.L && window.L.map));
         script.onerror = () => {
-          gmapsLoadFailedMsg = "Gagal memuat Google Maps JavaScript API. Periksa koneksi internet atau API Key.";
-          showGoogleMapsMissingOverlay(gmapsLoadFailedMsg);
+          leafletLoadFailedMsg = "Gagal memuat Leaflet. Periksa koneksi internet lalu muat ulang aplikasi.";
           resolve(false);
         };
         document.head.appendChild(script);
       });
-      return gmapsLoadPromise;
+      return leafletLoadPromise;
     }
 
     function showGoogleMapsMissingOverlay(customMsg) {
       const ov = document.getElementById("gmapsMissingOverlay");
       if (!ov) return;
       ov.style.display = "flex";
-      if (customMsg) {
-        const desc = ov.querySelector("div div:nth-child(3)");
-        if (desc) desc.innerHTML = escapeHtmlText(customMsg);
-      }
+      const title = ov.querySelector(".gmaps-missing-card > div:nth-child(2)");
+      const desc = ov.querySelector(".gmaps-missing-card > div:nth-child(3)");
+      if (title) title.textContent = "Peta OpenStreetMap belum dapat dimuat";
+      if (desc) desc.textContent = customMsg || "Periksa koneksi internet, lalu muat ulang aplikasi. AMP tidak memerlukan Google Maps API Key.";
     }
 
     function hideGoogleMapsMissingOverlay() {
@@ -2808,79 +2776,31 @@
     }
 
     function createCustomHtmlGoogleMarker(mapInstance, position, htmlContent, onClickFn) {
-      // Gunakan AdvancedMarkerElement jika Map ID tersedia dan library marker aktif, atau OverlayView kustom Google Maps API resmi
-      const { mapId } = getGoogleMapsCredentials();
-      if (mapId && window.google.maps.marker && window.google.maps.marker.AdvancedMarkerElement) {
-        const container = document.createElement("div");
-        container.innerHTML = htmlContent;
-        const advMarker = new window.google.maps.marker.AdvancedMarkerElement({
-          map: mapInstance,
-          position,
-          content: container
-        });
-        if (onClickFn) advMarker.addListener("click", onClickFn);
-        return {
-          _isAdvanced: true,
-          _marker: advMarker,
-          _container: container,
-          setPosition(pos) { advMarker.position = pos; },
-          getPosition() { return advMarker.position; },
-          setHtml(h) { container.innerHTML = h; },
-          setMap(m) { advMarker.map = m; }
-        };
-      }
-
-      class AmpHtmlOverlay extends window.google.maps.OverlayView {
-        constructor(pos, html, clickHandler) {
-          super();
-          this.pos = new window.google.maps.LatLng(pos.lat, pos.lng);
-          this.html = html;
-          this.clickHandler = clickHandler;
-          this.div = null;
+      const icon = L.divIcon({
+        html: htmlContent,
+        className: "amp-leaflet-driver-icon",
+        iconSize: [150, 76],
+        iconAnchor: [75, 72]
+      });
+      const marker = L.marker([Number(position.lat), Number(position.lng)], {
+        icon,
+        keyboard: true,
+        riseOnHover: true,
+        bubblingMouseEvents: false
+      }).addTo(mapInstance);
+      if (onClickFn) marker.on("click", onClickFn);
+      return {
+        _marker: marker,
+        setPosition(pos) { marker.setLatLng([Number(pos.lat), Number(pos.lng)]); },
+        getPosition() { const p = marker.getLatLng(); return { lat: p.lat, lng: p.lng }; },
+        setHtml(html) {
+          marker.setIcon(L.divIcon({ html, className: "amp-leaflet-driver-icon", iconSize: [150, 76], iconAnchor: [75, 72] }));
+        },
+        setMap(map) {
+          if (map) marker.addTo(map);
+          else marker.remove();
         }
-        onAdd() {
-          this.div = document.createElement("div");
-          this.div.style.position = "absolute";
-          this.div.innerHTML = this.html;
-          if (this.clickHandler) {
-            this.div.addEventListener("click", (e) => {
-              e.stopPropagation();
-              this.clickHandler();
-            });
-          }
-          const panes = this.getPanes();
-          if (panes && panes.overlayMouseTarget) panes.overlayMouseTarget.appendChild(this.div);
-        }
-        draw() {
-          if (!this.div) return;
-          const proj = this.getProjection();
-          if (!proj) return;
-          const pt = proj.fromLatLngToDivPixel(this.pos);
-          if (pt) {
-            this.div.style.left = pt.x + "px";
-            this.div.style.top = pt.y + "px";
-          }
-        }
-        onRemove() {
-          if (this.div && this.div.parentNode) this.div.parentNode.removeChild(this.div);
-          this.div = null;
-        }
-        setPosition(pos) {
-          this.pos = new window.google.maps.LatLng(pos.lat, pos.lng);
-          this.draw();
-        }
-        getPosition() {
-          return { lat: this.pos.lat(), lng: this.pos.lng() };
-        }
-        setHtml(h) {
-          this.html = h;
-          if (this.div) this.div.innerHTML = h;
-        }
-      }
-
-      const overlay = new AmpHtmlOverlay(position, htmlContent, onClickFn);
-      overlay.setMap(mapInstance);
-      return overlay;
+      };
     }
 
     function animateMarkerSmoothly(korlapId, targetLat, targetLng, targetHeading, korlap, gpsObj, statusInfo) {
@@ -2938,16 +2858,13 @@
     }
 
     function openKorlapInfoWindow(korlapId) {
-      if (!radarMap || !window.google || !window.google.maps) return;
+      if (!radarMap) return;
       const korlap = getKorlapAccounts().find((k) => k.id === korlapId);
       if (!korlap) return;
       const gps = state.liveGpsByKorlap[korlap.id] || { lat: korlap.lat, lng: korlap.lng, accuracy: null, speedKmh: 0, heading: 0, updatedAt: "Belum aktif" };
       const st = evaluateKorlapGpsStatus(gps);
-      const latNum = Number(gps.lat);
-      const lngNum = Number(gps.lng);
-      const gmapsUrl = `https://www.google.com/maps?q=${latNum},${lngNum}`;
-
-      if (!ampInfoWindow) ampInfoWindow = new window.google.maps.InfoWindow();
+      const latNum = Number(gps.lat), lngNum = Number(gps.lng);
+      const mapUrl = `https://www.openstreetmap.org/?mlat=${latNum}&mlon=${lngNum}#map=17/${latNum}/${lngNum}`;
       const content = `
         <div style="font-family:'Segoe UI',Roboto,sans-serif; min-width:225px; max-width:270px; color:#0f172a; line-height:1.4;">
           <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:4px;">
@@ -2964,47 +2881,36 @@
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
             <button type="button" onclick="activateFollowLiveFor('${escapeHtmlAttr(korlap.id)}')" style="background:#0284c7; color:#fff; border:none; border-radius:6px; padding:5px 9px; font-size:10.5px; font-weight:800; cursor:pointer;">🎯 Follow Live</button>
             <button type="button" onclick="openHistoryForKorlap('${escapeHtmlAttr(korlap.id)}')" style="background:#0b1f44; color:#fff; border:none; border-radius:6px; padding:5px 9px; font-size:10.5px; font-weight:800; cursor:pointer;">🛣️ Rute</button>
-            <a href="${gmapsUrl}" target="_blank" rel="noopener" style="font-size:10.5px; font-weight:800; color:#0284c7; padding:5px 4px;">Buka Maps ↗</a>
+            <a href="${mapUrl}" target="_blank" rel="noopener" style="font-size:10.5px; font-weight:800; color:#0284c7; padding:5px 4px;">Buka OpenStreetMap ↗</a>
           </div>
-        </div>
-      `;
-      ampInfoWindow.setContent(content);
-      ampInfoWindow.setPosition({ lat: latNum, lng: lngNum });
-      ampInfoWindow.open(radarMap);
+        </div>`;
+      if (ampInfoWindow) ampInfoWindow.remove();
+      ampInfoWindow = L.popup({ maxWidth: 300, closeButton: true })
+        .setLatLng([latNum, lngNum]).setContent(content).openOn(radarMap);
     }
 
     function addCurrentLocationControlToGoogleMap(mapInstance) {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.title = "Lokasi Saya Sekarang";
-      btn.textContent = "📍";
-      btn.style.cssText = "background:#ffffff; border:none; border-radius:4px; box-shadow:0 1px 4px rgba(0,0,0,0.3); width:40px; height:40px; margin:10px; font-size:18px; cursor:pointer;";
-      btn.onclick = () => {
-        if (!navigator.geolocation) { alert("Geolocation tidak tersedia di perangkat ini."); return; }
-        navigator.geolocation.getCurrentPosition((pos) => {
-          const myPos = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-          mapInstance.panTo(myPos);
-          mapInstance.setZoom(16);
-          if (!ampMyLocationMarker) {
-            ampMyLocationMarker = new window.google.maps.Marker({
-              position: myPos,
-              map: mapInstance,
-              title: "Posisi Admin Sekarang",
-              icon: {
-                path: window.google.maps.SymbolPath.CIRCLE,
-                scale: 8,
-                fillColor: "#0284c7",
-                fillOpacity: 1,
-                strokeColor: "#ffffff",
-                strokeWeight: 2.5
-              }
-            });
-          } else {
-            ampMyLocationMarker.setPosition(myPos);
-          }
-        }, (err) => alert(explainGeoError(err)), { enableHighAccuracy: true, timeout: 10000 });
-      };
-      mapInstance.controls[window.google.maps.ControlPosition.RIGHT_BOTTOM].push(btn);
+      const LocateControl = L.Control.extend({
+        options: { position: "bottomright" },
+        onAdd: function () {
+          const btn = L.DomUtil.create("button", "leaflet-bar");
+          btn.type = "button"; btn.title = "Lokasi Saya Sekarang"; btn.textContent = "📍";
+          btn.style.cssText = "background:#fff;border:0;width:40px;height:40px;font-size:18px;cursor:pointer;";
+          L.DomEvent.disableClickPropagation(btn);
+          btn.onclick = () => {
+            if (!navigator.geolocation) { alert("Geolocation tidak tersedia di perangkat ini."); return; }
+            navigator.geolocation.getCurrentPosition((pos) => {
+              const myPos = [pos.coords.latitude, pos.coords.longitude];
+              mapInstance.setView(myPos, 16);
+              if (!ampMyLocationMarker) {
+                ampMyLocationMarker = L.circleMarker(myPos, { radius: 8, color: "#ffffff", weight: 3, fillColor: "#0284c7", fillOpacity: 1 }).addTo(mapInstance);
+              } else ampMyLocationMarker.setLatLng(myPos);
+            }, (err) => alert(explainGeoError(err)), { enableHighAccuracy: true, timeout: 10000 });
+          };
+          return btn;
+        }
+      });
+      mapInstance.addControl(new LocateControl());
     }
 
     async function initRadarMap() {
@@ -3016,58 +2922,37 @@
         filterSel.innerHTML = `<option value="ALL">Semua Korlap (${korlaps.length} Personel)</option>`;
         korlaps.forEach((k) => {
           const opt = document.createElement("option");
-          opt.value = k.id;
-          opt.textContent = `${k.name} (${k.username}) — ${k.area}`;
+          opt.value = k.id; opt.textContent = `${k.name} (${k.username}) — ${k.area}`;
           filterSel.appendChild(opt);
         });
       }
-      if (routeSel) {
-        routeSel.innerHTML = korlaps.map((k) => `<option value="${escapeHtmlAttr(k.id)}">${escapeHtmlText(k.name)} — ${escapeHtmlText(k.area)}</option>`).join("");
-      }
+      if (routeSel) routeSel.innerHTML = korlaps.map((k) => `<option value="${escapeHtmlAttr(k.id)}">${escapeHtmlText(k.name)} — ${escapeHtmlText(k.area)}</option>`).join("");
       const routeDateEl = document.getElementById("routeCustomDate");
       if (routeDateEl && !routeDateEl.value) routeDateEl.value = new Date().toISOString().slice(0, 10);
-
       updateLiveDashboardKpis();
       renderKorlapRosterListOnly();
 
-      const { apiKey, mapId } = getGoogleMapsCredentials();
-      if (!apiKey) {
-        showGoogleMapsMissingOverlay();
+      const loaded = await loadLeafletApi();
+      if (!loaded || !window.L) {
+        showGoogleMapsMissingOverlay(leafletLoadFailedMsg || "Library peta Leaflet belum siap.");
         return;
       }
-
-      const loaded = await loadGoogleMapsApi(apiKey);
-      if (!loaded || !window.google || !window.google.maps) {
-        showGoogleMapsMissingOverlay(gmapsLoadFailedMsg || "Google Maps JavaScript API belum siap.");
-        return;
-      }
-
       hideGoogleMapsMissingOverlay();
       if (!radarMap) {
-        const mapOptions = {
-          center: { lat: -6.48, lng: 107.02 },
+        radarMap = L.map("korlapRadarMap", {
+          center: [-6.48, 107.02],
           zoom: 9,
-          mapTypeId: window.google.maps.MapTypeId.ROADMAP,
-          mapTypeControl: true,
-          mapTypeControlOptions: {
-            style: window.google.maps.MapTypeControlStyle.DROPDOWN_MENU,
-            mapTypeIds: [
-              window.google.maps.MapTypeId.ROADMAP,
-              window.google.maps.MapTypeId.SATELLITE,
-              window.google.maps.MapTypeId.HYBRID,
-              window.google.maps.MapTypeId.TERRAIN
-            ]
-          },
           zoomControl: true,
-          fullscreenControl: true,
-          streetViewControl: false,
-          gestureHandling: "greedy"
-        };
-        if (mapId) mapOptions.mapId = mapId;
-        radarMap = new window.google.maps.Map(document.getElementById("korlapRadarMap"), mapOptions);
+          scrollWheelZoom: true
+        });
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          maxZoom: 19,
+          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
+        }).addTo(radarMap);
         addCurrentLocationControlToGoogleMap(radarMap);
+      } else {
+        setTimeout(() => radarMap.invalidateSize(), 100);
       }
-
       updateRadarMarkersAndList();
     }
 
@@ -3097,7 +2982,7 @@
     }
 
     function updateSingleKorlapOnMap(korlapId) {
-      if (!radarMap || !window.google || !window.google.maps) return;
+      if (!radarMap) return;
       const korlap = getKorlapAccounts().find((k) => k.id === korlapId);
       if (!korlap) return;
       const gps = state.liveGpsByKorlap[korlap.id] || { lat: korlap.lat, lng: korlap.lng, accuracy: null, heading: 0, speedKmh: 0, isRealDevice: false, updatedAt: "Belum aktif" };
@@ -3122,20 +3007,17 @@
       if (trail.length >= 2) {
         const pathCoords = trail.map((p) => ({ lat: p.lat, lng: p.lng }));
         if (!activePolylineByKorlap[korlap.id]) {
-          activePolylineByKorlap[korlap.id] = new window.google.maps.Polyline({
-            path: pathCoords,
-            geodesic: true,
-            strokeColor: selectedKorlapId === korlap.id ? "#0284c7" : "#0b1f44",
-            strokeOpacity: selectedKorlapId === korlap.id ? 0.95 : 0.65,
-            strokeWeight: selectedKorlapId === korlap.id ? 4.5 : 3,
-            map: radarMap
-          });
+          activePolylineByKorlap[korlap.id] = L.polyline(pathCoords.map((p) => [p.lat, p.lng]), {
+            color: selectedKorlapId === korlap.id ? "#0284c7" : "#0b1f44",
+            opacity: selectedKorlapId === korlap.id ? 0.95 : 0.65,
+            weight: selectedKorlapId === korlap.id ? 4.5 : 3
+          }).addTo(radarMap);
         } else {
-          activePolylineByKorlap[korlap.id].setPath(pathCoords);
-          activePolylineByKorlap[korlap.id].setOptions({
-            strokeColor: selectedKorlapId === korlap.id ? "#0284c7" : "#0b1f44",
-            strokeOpacity: selectedKorlapId === korlap.id ? 0.95 : 0.65,
-            strokeWeight: selectedKorlapId === korlap.id ? 4.5 : 3
+          activePolylineByKorlap[korlap.id].setLatLngs(pathCoords.map((p) => [p.lat, p.lng]));
+          activePolylineByKorlap[korlap.id].setStyle({
+            color: selectedKorlapId === korlap.id ? "#0284c7" : "#0b1f44",
+            opacity: selectedKorlapId === korlap.id ? 0.95 : 0.65,
+            weight: selectedKorlapId === korlap.id ? 4.5 : 3
           });
         }
       }
@@ -3161,7 +3043,7 @@
 
         const latNum = Number(gps.lat);
         const lngNum = Number(gps.lng);
-        const gmapsUrl = `https://www.google.com/maps?q=${latNum},${lngNum}`;
+        const gmapsUrl = `https://www.openstreetmap.org/?mlat=${latNum}&mlon=${lngNum}#map=17/${latNum}/${lngNum}`;
         const isSelected = selectedKorlapId === k.id;
         const accText = gps.accuracy ? `±${gps.accuracy}m` : "-";
         const spdText = `${Number(gps.speedKmh || 0).toFixed(1)} km/j`;
@@ -3180,7 +3062,7 @@
               📍 ${escapeHtmlText(gps.address || k.streetHint || k.area)}<br/>
               ⚡ Kecepatan: <strong>${spdText}</strong> &bull; Akurasi: <strong>${accText}</strong> &bull; Update: <strong>${escapeHtmlText(gps.updatedAt || "Belum aktif")}</strong>
             </div>
-            <a class="gmaps-link" href="${gmapsUrl}" target="_blank" rel="noopener" onclick="event.stopPropagation()">Maps ↗</a>
+            <a class="gmaps-link" href="${gmapsUrl}" target="_blank" rel="noopener" onclick="event.stopPropagation()">OpenStreetMap ↗</a>
           </div>
         `;
         item.onclick = () => selectAndFocusKorlap(k.id, true);
@@ -3205,7 +3087,7 @@
         autoFollowKorlapId = korlapId;
       }
       const gps = state.liveGpsByKorlap[korlapId];
-      if (gps && radarMap && window.google && window.google.maps) {
+      if (gps && radarMap) {
         radarMap.panTo({ lat: Number(gps.lat), lng: Number(gps.lng) });
         if (radarMap.getZoom() < 15) radarMap.setZoom(16);
         openKorlapInfoWindow(korlapId);
@@ -3306,22 +3188,22 @@
     }
 
     function fitAllLiveKorlap() {
-      if (!radarMap || !window.google || !window.google.maps) return;
+      if (!radarMap) return;
       autoFollowKorlapId = null;
       selectedKorlapId = null;
       updateFollowButtonsUi();
       updateFollowHud();
-      if (ampInfoWindow) ampInfoWindow.close();
-      const bounds = new window.google.maps.LatLngBounds();
+      if (ampInfoWindow) { ampInfoWindow.remove(); ampInfoWindow = null; }
+      const bounds = L.latLngBounds([]);
       let count = 0;
       getKorlapAccounts().forEach((k) => {
         const g = state.liveGpsByKorlap[k.id] || k;
         if (typeof g.lat === "number" && typeof g.lng === "number") {
-          bounds.extend({ lat: Number(g.lat), lng: Number(g.lng) });
+          bounds.extend([Number(g.lat), Number(g.lng)]);
           count++;
         }
       });
-      if (count > 0) radarMap.fitBounds(bounds, 45);
+      if (count > 0) radarMap.fitBounds(bounds, { padding: [45, 45], maxZoom: 16 });
     }
 
     function resetRadarView() {
@@ -3329,10 +3211,9 @@
       selectedKorlapId = null;
       updateFollowButtonsUi();
       updateFollowHud();
-      if (ampInfoWindow) ampInfoWindow.close();
-      if (radarMap && window.google && window.google.maps) {
-        radarMap.setCenter({ lat: -6.48, lng: 107.02 });
-        radarMap.setZoom(9);
+      if (ampInfoWindow) { ampInfoWindow.remove(); ampInfoWindow = null; }
+      if (radarMap) {
+        radarMap.setView([-6.48, 107.02], 9);
       }
     }
 
@@ -3357,10 +3238,10 @@
 
     function clearDisplayedHistoryRoute() {
       if (historyReplayTimer) { clearInterval(historyReplayTimer); historyReplayTimer = null; }
-      if (historyRoutePolyline) { historyRoutePolyline.setMap(null); historyRoutePolyline = null; }
-      if (historyStartMarker) { historyStartMarker.setMap(null); historyStartMarker = null; }
-      if (historyEndMarker) { historyEndMarker.setMap(null); historyEndMarker = null; }
-      if (historyReplayMarker) { historyReplayMarker.setMap(null); historyReplayMarker = null; }
+      if (historyRoutePolyline) { historyRoutePolyline.remove(); historyRoutePolyline = null; }
+      if (historyStartMarker) { historyStartMarker.remove(); historyStartMarker = null; }
+      if (historyEndMarker) { historyEndMarker.remove(); historyEndMarker = null; }
+      if (historyReplayMarker) { historyReplayMarker.remove(); historyReplayMarker = null; }
       const dr = document.getElementById("ampRouteHistoryDrawer");
       if (dr) dr.classList.remove("open");
     }
@@ -3443,38 +3324,20 @@
         statsBar.innerHTML = `✅ Ditemukan <strong>${points.length} titik GPS asli</strong> (${targetDateStr}) • Jarak tempuh: <strong>${(totalDistM / 1000).toFixed(2)} km</strong> • Awal: <strong>${escapeHtmlText(points[0].waktu)}</strong> → Akhir: <strong>${escapeHtmlText(points[points.length - 1].waktu)}</strong>`;
       }
 
-      if (radarMap && window.google && window.google.maps) {
-        if (historyRoutePolyline) historyRoutePolyline.setMap(null);
-        if (historyStartMarker) historyStartMarker.setMap(null);
-        if (historyEndMarker) historyEndMarker.setMap(null);
+      if (radarMap) {
+        if (historyRoutePolyline) historyRoutePolyline.remove();
+        if (historyStartMarker) historyStartMarker.remove();
+        if (historyEndMarker) historyEndMarker.remove();
 
-        const pathCoords = points.map((p) => ({ lat: p.lat, lng: p.lng }));
-        historyRoutePolyline = new window.google.maps.Polyline({
-          path: pathCoords,
-          geodesic: true,
-          strokeColor: "#0284c7",
-          strokeOpacity: 0.95,
-          strokeWeight: 5,
-          map: radarMap
-        });
-
-        historyStartMarker = new window.google.maps.Marker({
-          position: pathCoords[0],
-          map: radarMap,
-          label: { text: "S", color: "#ffffff", fontWeight: "bold" },
-          title: `Titik Awal (${points[0].waktu})`
-        });
-
-        historyEndMarker = new window.google.maps.Marker({
-          position: pathCoords[pathCoords.length - 1],
-          map: radarMap,
-          label: { text: "F", color: "#ffffff", fontWeight: "bold" },
-          title: `Titik Akhir (${points[points.length - 1].waktu})`
-        });
-
-        const bounds = new window.google.maps.LatLngBounds();
-        pathCoords.forEach((c) => bounds.extend(c));
-        radarMap.fitBounds(bounds, 45);
+        const pathCoords = points.map((p) => [p.lat, p.lng]);
+        historyRoutePolyline = L.polyline(pathCoords, { color: "#0284c7", opacity: 0.95, weight: 5 }).addTo(radarMap);
+        historyStartMarker = L.marker(pathCoords[0], {
+          icon: L.divIcon({ className: "amp-route-point", html: "<b>S</b>", iconSize: [28, 28], iconAnchor: [14, 14] })
+        }).addTo(radarMap).bindTooltip(`Titik Awal (${points[0].waktu})`);
+        historyEndMarker = L.marker(pathCoords[pathCoords.length - 1], {
+          icon: L.divIcon({ className: "amp-route-point", html: "<b>F</b>", iconSize: [28, 28], iconAnchor: [14, 14] })
+        }).addTo(radarMap).bindTooltip(`Titik Akhir (${points[points.length - 1].waktu})`);
+        radarMap.fitBounds(L.latLngBounds(pathCoords), { padding: [45, 45], maxZoom: 16 });
       }
     }
 
@@ -3486,7 +3349,7 @@
         if (btn) btn.textContent = "▶️ Putar Ulang Perjalanan";
         return;
       }
-      if (!historyReplayPoints.length || !radarMap || !window.google || !window.google.maps) {
+      if (!historyReplayPoints.length || !radarMap || !window.L) {
         alert("Muat riwayat rute perjalanan terlebih dahulu sebelum memutar ulang.");
         return;
       }
@@ -3494,18 +3357,9 @@
       historyReplayIndex = 0;
 
       if (!historyReplayMarker) {
-        historyReplayMarker = new window.google.maps.Marker({
-          position: { lat: historyReplayPoints[0].lat, lng: historyReplayPoints[0].lng },
-          map: radarMap,
-          icon: {
-            path: window.google.maps.SymbolPath.FORWARD_CLOSED_ARROW,
-            scale: 6,
-            fillColor: "#16a34a",
-            fillOpacity: 1,
-            strokeColor: "#ffffff",
-            strokeWeight: 2
-          }
-        });
+        historyReplayMarker = L.circleMarker([historyReplayPoints[0].lat, historyReplayPoints[0].lng], {
+          radius: 9, color: "#ffffff", weight: 3, fillColor: "#16a34a", fillOpacity: 1
+        }).addTo(radarMap);
       }
 
       historyReplayTimer = setInterval(() => {
@@ -3516,7 +3370,7 @@
           return;
         }
         const pt = historyReplayPoints[historyReplayIndex];
-        historyReplayMarker.setPosition({ lat: pt.lat, lng: pt.lng });
+        historyReplayMarker.setLatLng([pt.lat, pt.lng]);
         radarMap.panTo({ lat: pt.lat, lng: pt.lng });
         const statsBar = document.getElementById("routeHistoryStatsBar");
         if (statsBar) {
@@ -4150,18 +4004,13 @@
     function saveSupabaseConfig() {
       if (!isAdminUser(activeUser)) return;
       const cleanUrl = document.getElementById("sbUrlInput").value.trim().replace(/\/+$/, "").replace(/\/rest\/v1$/i, "");
-      const gmKey = (document.getElementById("gmapsApiKeyInput")?.value || "").trim();
-      const gmMapId = (document.getElementById("gmapsMapIdInput")?.value || "").trim();
       document.getElementById("sbUrlInput").value = cleanUrl;
       state.supabase.url = cleanUrl;
       state.supabase.key = document.getElementById("sbKeyInput").value.trim();
-      state.supabase.gmapsApiKey = gmKey;
-      state.supabase.gmapsMapId = gmMapId;
-      try { localStorage.setItem(AMP_GMAPS_CONFIG_KEY, JSON.stringify({ apiKey: gmKey, mapId: gmMapId })); } catch (e) {}
       saveStateLocalOnly();
       startSupabaseRealtimeAll();
       initRadarMap();
-      alert("Konfigurasi Google Maps & Supabase disimpan. Peta Live Tracking dan sinkronisasi realtime diaktifkan.");
+      alert("Konfigurasi Supabase disimpan. Peta OpenStreetMap dan sinkronisasi realtime diaktifkan.");
     }
 
     function testAndSyncSupabaseGps(showAlert) { updateRadarMarkersAndList(); fetchAllKorlapGpsFromSupabase(showAlert); }
