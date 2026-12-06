@@ -296,6 +296,39 @@
     .radar-sub-strip { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; font-size: 10.5px; color: #334155; margin-bottom: 8px; }
     .badge-active-dots { background: #0b1f44; color: #ffffff; font-weight: 800; padding: 2px 8px; border-radius: 999px; font-size: 10px; }
 
+    
+    /* Radar Korlap Labeled Pin & Movement Trail Styles */
+    .amp-radar-legend {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+      font-size: 10.5px; font-weight: 700; color: #334155;
+      background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px;
+      padding: 6px 9px; margin-bottom: 8px;
+    }
+    .amp-legend-dot {
+      display: inline-block; width: 9px; height: 9px; border-radius: 50%;
+      margin-right: 4px; vertical-align: middle; border: 1.5px solid #ffffff;
+      box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.25);
+    }
+    .amp-korlap-pin-wrapper { background: transparent !important; border: none !important; }
+    .amp-korlap-pin-badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      transform: translate(-11px, -11px); white-space: nowrap; pointer-events: auto;
+    }
+    .amp-korlap-pin-dot {
+      width: 18px; height: 18px; border-radius: 999px;
+      border: 3px solid #ffffff; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.38);
+      display: inline-block; flex-shrink: 0; position: relative;
+    }
+    .amp-korlap-pin-label {
+      background: #0b1f44; color: #ffffff; font-size: 10.5px; font-weight: 800;
+      padding: 2px 7px; border-radius: 999px; border: 1.5px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(6, 19, 43, 0.32); line-height: 1.2;
+    }
+    .status-pill-live { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+    .status-pill-watch { background: #e0f2fe; color: #075985; border: 1px solid #7dd3fc; }
+    .status-pill-standby { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+    .status-pill-offline { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+
     #korlapRadarMap { width: 100%; height: 250px; border-radius: 12px; border: 1.5px solid #0b1f44; overflow: hidden; z-index: 1; margin-bottom: 8px; }
     .gmaps-radar-pulse { width: 18px; height: 18px; border-radius: 50%; background: rgba(11, 31, 68, 0.35); border: 2px solid #0b1f44; animation: gmapsPulse 1.8s infinite; transform: translate(-9px, -9px); }
     @keyframes gmapsPulse { 0% { transform: translate(-9px, -9px) scale(0.75); opacity: 0.9; } 70% { transform: translate(-9px, -9px) scale(1.85); opacity: 0.15; } 100% { transform: translate(-9px, -9px) scale(2.1); opacity: 0; } }
@@ -663,8 +696,15 @@
             </div>
             <div class="controls-bar" style="margin-bottom:8px;">
               <select id="radarFilterKorlap" class="form-select" onchange="focusSelectedKorlap()" style="flex:1;"><option value="ALL">Semua Korlap</option></select>
-              <button type="button" class="btn-secondary" onclick="fitAllLiveKorlap()">🎯 Fokus Live</button>
+              <button type="button" class="btn-secondary" onclick="fitAllLiveKorlap()">🎯 Fokus Semua</button>
               <button type="button" class="btn-secondary" onclick="resetRadarView()">🗺️ Reset</button>
+            </div>
+            <div class="amp-radar-legend">
+              <span><i class="amp-legend-dot" style="background:#16a34a;"></i>Live (&le;2m)</span>
+              <span><i class="amp-legend-dot" style="background:#0284c7;"></i>Terpantau (&le;15m)</span>
+              <span><i class="amp-legend-dot" style="background:#f59e0b;"></i>Standby Wilayah</span>
+              <span><i class="amp-legend-dot" style="background:#dc2626;"></i>Offline (&gt;15m)</span>
+              <span style="margin-left:auto; color:#0b1f44;">〰️ Garis Jejak Aktif</span>
             </div>
             <div id="korlapRadarMap"></div>
             <div class="korlap-list-caption" id="korlapListCaption">Daftar titik koordinat terkini Korlap (klik item untuk fokus di peta):</div>
@@ -1144,6 +1184,13 @@
           };
           const blobUrl = URL.createObjectURL(new Blob([JSON.stringify(fallbackManifest)], { type: "application/manifest+json" }));
           manifestLink.setAttribute("data-fallback-manifest", blobUrl);
+          if (location.protocol === "file:") {
+            manifestLink.href = blobUrl;
+          } else {
+            fetch("./manifest.json", { method: "HEAD" }).then((r) => {
+              if (!r.ok) manifestLink.href = blobUrl;
+            }).catch(() => { manifestLink.href = blobUrl; });
+          }
         }
 
         if (
@@ -1188,7 +1235,7 @@
       { id: "Haerudin_3", username: "Haerudin_3", name: "Haerudin", role: "KORLAP", pin: "111111", area: "ULTG Purwakarta", lat: -6.5569, lng: 107.4463, streetHint: "ULTG Purwakarta" },
       { id: "Iswanto_R", username: "Iswanto_R", name: "Iswanto Riansyah", role: "KORLAP", pin: "111212", area: "UPT Bogor", lat: -6.9277, lng: 106.9271, streetHint: "UPT Bogor" },
       { id: "Rifky_Y", username: "Rifky_Y", name: "Rifkiyansyah", role: "KORLAP", pin: "111313", area: "UPT Karawang", lat: -6.3036, lng: 107.3009, streetHint: "UPT Karawang" },
-      { id: "AF_Fahmi", username: "AF_Fahmi", name: "Ahmad Fauzi Fahmi", role: "KORLAP", pin: "111414", area: "UPT Karawang", lat: -6.3036, lng: 107.3009, streetHint: "UPT Karawang" }
+      { id: "AF_Fahmi", username: "AF_Fahmi", name: "Ahmad Fauzi Fahmi", role: "KORLAP", pin: "111414", area: "UPT Karawang", lat: -6.2980, lng: 107.3055, streetHint: "UPT Karawang (Area Timur)" }
     ];
 
     const ACTIVE_MODULES = [
@@ -1393,7 +1440,7 @@
     const THIS_DEVICE_ID = getThisDeviceId();
     let state = loadState();
     let activeUser = null;
-    let radarMap = null, radarMarkers = {}, radarPulseMarkers = {}, autoFollowKorlapId = null, liveWatchId = null;
+    let radarMap = null, radarMarkers = {}, radarPulseMarkers = {}, radarTrails = {}, radarTrailLines = {}, autoFollowKorlapId = null, liveWatchId = null;
     let currentMcpSheet = "LANTAI 1", unreadAdminNotifs = 0, seenNotifKeys = new Set();
     let mod8AudioCtx = null, isAdminAudioUnlocked = false;
     let korlapGpsLiveEnabled = true;
@@ -1908,8 +1955,18 @@
     function applyCloudGpsRow(row) {
       if (!row || !row.korlap_id) return;
       const accKnown = typeof row.accuracy === "number" && row.accuracy > 0;
+      const updatedMs = row.updated_at ? new Date(row.updated_at).getTime() : Date.now();
       const updatedLabel = row.updated_label || (row.updated_at ? new Date(row.updated_at).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" }) + " WIB" : "Baru saja");
-      state.liveGpsByKorlap[row.korlap_id] = { lat: Number(row.lat), lng: Number(row.lng), accuracy: accKnown ? Math.round(row.accuracy) : 25, address: row.address || "", isRealDevice: true, updatedAt: updatedLabel, updatedAtMs: row.updated_at ? new Date(row.updated_at).getTime() : Date.now() };
+      state.liveGpsByKorlap[row.korlap_id] = {
+        lat: Number(row.lat),
+        lng: Number(row.lng),
+        accuracy: accKnown ? Math.round(row.accuracy) : 25,
+        address: row.address || "",
+        isRealDevice: true,
+        isLiveSignal: true,
+        updatedAt: updatedLabel,
+        updatedAtMs: Number.isFinite(updatedMs) ? updatedMs : Date.now()
+      };
     }
 
     async function fetchAllKorlapGpsFromSupabase(showAlert = false) {
@@ -2544,7 +2601,7 @@
       if (!q) return;
       const found = state.accounts.find((a) => a.username.toLowerCase() === q || a.name.toLowerCase().includes(q));
       resBox.style.display = "block";
-      resBox.innerHTML = found ? `<strong>Akun Ditemukan:</strong> ${found.name} (<code>${found.username}</code>) — Wilayah: ${found.area}.` : "Akun tidak ditemukan.";
+      resBox.innerHTML = found ? `<strong>Akun Ditemukan:</strong> ${escapeHtmlText(found.name)} (<code>${escapeHtmlText(found.username)}</code>) — Wilayah: ${escapeHtmlText(found.area)}.` : "Akun tidak ditemukan.";
     }
 
     function unlockDeviceSessionByInput() {
@@ -2575,8 +2632,6 @@
       document.getElementById("profileFullName").textContent = found.name;
       document.getElementById("activeRoleBadge").textContent = getRoleDisplayLabel(found);
       document.getElementById("activeAreaBadge").textContent = "🏢 Area Tugas PLN: " + found.area;
-      const cpDateEl = document.getElementById("cpDateInput");
-      if (cpDateEl && !cpDateEl.value) cpDateEl.value = new Date().toISOString().slice(0, 10);
       applyRoleAccessControl(); buildModulesNav(); populateAreaDropdowns(); setAttendanceType("CHECK_IN"); syncMod8SettingsUi();
       if (isAdminUser(found)) {
         const creds = getSupabaseCredentials();
@@ -3046,6 +3101,33 @@
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
+    function getKorlapRadarStatus(gpsObj) {
+      if (!gpsObj || !gpsObj.isLiveSignal) {
+        return { color: "#f59e0b", label: "Standby Wilayah", pillClass: "status-pill-standby", isLive: false };
+      }
+      const ts = Number(gpsObj.updatedAtMs || 0);
+      const diffSec = ts > 0 ? (Date.now() - ts) / 1000 : 9999;
+      if (diffSec <= 120) {
+        return { color: "#16a34a", label: "LIVE AKTIF", pillClass: "status-pill-live", isLive: true };
+      }
+      if (diffSec <= 900) {
+        return { color: "#0284c7", label: "TERPANTAU", pillClass: "status-pill-watch", isLive: true };
+      }
+      return { color: "#dc2626", label: "OFFLINE (>15m)", pillClass: "status-pill-offline", isLive: false };
+    }
+
+    function recordRadarMovementTrail(korlapId, latNum, lngNum) {
+      if (!Number.isFinite(latNum) || !Number.isFinite(lngNum)) return [];
+      if (!radarTrails[korlapId]) radarTrails[korlapId] = [];
+      const trail = radarTrails[korlapId];
+      const lastPt = trail[trail.length - 1];
+      if (!lastPt || Math.abs(lastPt[0] - latNum) > 0.00001 || Math.abs(lastPt[1] - lngNum) > 0.00001) {
+        trail.push([latNum, lngNum]);
+        if (trail.length > 25) trail.shift();
+      }
+      return trail;
+    }
+
     function initRadarMap() {
       if (!isAdminUser(activeUser)) return;
       const korlaps = getKorlapAccounts(), filterSel = document.getElementById("radarFilterKorlap");
@@ -3053,51 +3135,167 @@
       korlaps.forEach((k) => { const opt = document.createElement("option"); opt.value = k.id; opt.textContent = `${k.name} (${k.username}) — ${k.area}`; filterSel.appendChild(opt); });
       if (!radarMap && typeof L !== "undefined") {
         radarMap = L.map("korlapRadarMap", { zoomControl: true }).setView([-6.48, 107.02], 9);
+        const osmLayer = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "&copy; OpenStreetMap | MBCS AMP Radar" });
         const googleRoadLayer = L.tileLayer("https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}", { maxZoom: 21, attribution: "Google Maps" });
         const googleHybridLayer = L.tileLayer("https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}", { maxZoom: 21, attribution: "Google Maps Satellite" });
-        const osmLayer = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "&copy; OpenStreetMap" });
         googleRoadLayer.addTo(radarMap);
         googleRoadLayer.on("tileerror", () => { if (radarMap.hasLayer(googleRoadLayer) && !radarMap.hasLayer(osmLayer)) { radarMap.removeLayer(googleRoadLayer); osmLayer.addTo(radarMap); } });
         L.control.layers({ "🗺️ Google Maps": googleRoadLayer, "🛰️ Google Satelit": googleHybridLayer, "🌍 OpenStreetMap": osmLayer }, null, { position: "topright", collapsed: true }).addTo(radarMap);
       }
-      updateRadarMarkersAndList();
+      updateRadarMarkersAndList(true);
     }
 
-    function updateRadarMarkersAndList() {
+    function updateRadarMarkersAndList(autoFitInitial = false) {
       if (!isAdminUser(activeUser)) return;
       const listEl = document.getElementById("korlapRosterList"); listEl.innerHTML = "";
       const korlaps = getKorlapAccounts();
-      const realLiveCount = korlaps.filter((k) => state.liveGpsByKorlap[k.id] && state.liveGpsByKorlap[k.id].isRealDevice).length;
-      document.getElementById("kpiGpsLiveBadge").textContent = `${realLiveCount} GPS Real Aktif / ${korlaps.length} Korlap`;
-      const capEl = document.getElementById("korlapListCaption");
-      if (capEl) capEl.textContent = `Daftar titik koordinat terkini ${korlaps.length} Korlap (klik item untuk fokus di peta):`;
+      let activeLiveCount = 0;
+      const bounds = [];
+
       korlaps.forEach((k) => {
-        const gps = state.liveGpsByKorlap[k.id] || { lat: k.lat, lng: k.lng, accuracy: 30, isRealDevice: true, updatedAt: "Baru saja" };
-        const latNum = Number(gps.lat), lngNum = Number(gps.lng), gmapsUrl = `https://www.google.com/maps?q=${latNum},${lngNum}`;
-        const gpsBadgeText = `LIVE RADAR ±${gps.accuracy || 30}m • ${gps.updatedAt || "Baru saja"}`;
-        const item = document.createElement("div"); item.className = "korlap-item";
-        item.innerHTML = `<div class="korlap-item-top"><span class="korlap-name">${k.name}</span><span class="badge-area-green">${k.area}</span></div><div class="korlap-meta-row"><div class="korlap-meta">👤 <strong>${k.username}</strong> &bull; 📍 ${gps.address || k.streetHint || k.area}<br/>Lat/Lng: <strong>${latNum.toFixed(6)}, ${lngNum.toFixed(6)}</strong><br/><span style="color:#0b1f44; font-weight:700;">${gpsBadgeText}</span></div><a class="gmaps-link" href="${gmapsUrl}" target="_blank" rel="noopener" onclick="event.stopPropagation()">Google Maps</a></div>`;
-        item.onclick = () => { autoFollowKorlapId = k.id; if (radarMap) { radarMap.setView([latNum, lngNum], 16); if (radarMarkers[k.id]) radarMarkers[k.id].openPopup(); } };
+        const gps = state.liveGpsByKorlap[k.id] || { lat: k.lat, lng: k.lng, accuracy: 30, address: k.streetHint || k.area, isRealDevice: true, isLiveSignal: false, updatedAt: "Posisi awal wilayah", updatedAtMs: 0 };
+        const latNum = Number(gps.lat), lngNum = Number(gps.lng);
+        if (!Number.isFinite(latNum) || !Number.isFinite(lngNum)) return;
+        bounds.push([latNum, lngNum]);
+
+        const statusInfo = getKorlapRadarStatus(gps);
+        if (statusInfo.isLive) activeLiveCount++;
+
+        const gmapsUrl = `https://www.google.com/maps?q=${latNum},${lngNum}`;
+        const accLabel = `±${gps.accuracy || 30}m`;
+        const timeLabel = gps.updatedAt || "Posisi awal wilayah";
+        const addrLabel = gps.address || k.streetHint || k.area;
+
+        const item = document.createElement("div");
+        item.className = "korlap-item";
+        item.style.borderLeftColor = statusInfo.color;
+        item.innerHTML = `
+          <div class="korlap-item-top">
+            <span class="korlap-name">${escapeHtmlText(k.name)}</span>
+            <span class="badge-area-green">${escapeHtmlText(k.area)}</span>
+          </div>
+          <div class="korlap-meta-row">
+            <div class="korlap-meta">
+              👤 <strong>${escapeHtmlText(k.username)}</strong> &bull; 📍 ${escapeHtmlText(addrLabel)}<br/>
+              Lat/Lng: <strong>${latNum.toFixed(6)}, ${lngNum.toFixed(6)}</strong><br/>
+              <span class="status-chip ${statusInfo.pillClass}" style="margin-top:2px;">${escapeHtmlText(statusInfo.label)} (${accLabel}) • ${escapeHtmlText(timeLabel)}</span>
+            </div>
+            <a class="gmaps-link" href="${gmapsUrl}" target="_blank" rel="noopener" onclick="event.stopPropagation()">Google Maps</a>
+          </div>
+        `;
+        item.onclick = () => {
+          autoFollowKorlapId = k.id;
+          const sel = document.getElementById("radarFilterKorlap");
+          if (sel) sel.value = k.id;
+          if (radarMap) {
+            radarMap.setView([latNum, lngNum], 16);
+            if (radarMarkers[k.id]) radarMarkers[k.id].openPopup();
+          }
+        };
         listEl.appendChild(item);
+
         if (radarMap && typeof L !== "undefined") {
-          const popupHtml = `<b>${k.name} (${k.username})</b><br/>${k.area}<br/>${gpsBadgeText}<br/>Lat/Lng: ${latNum.toFixed(6)}, ${lngNum.toFixed(6)}<br/><a href="${gmapsUrl}" target="_blank" rel="noopener">Buka Google Maps</a>`;
-          if (!radarMarkers[k.id]) radarMarkers[k.id] = L.circleMarker([latNum, lngNum], { radius: 10, color: "#ffffff", weight: 2, fillColor: "#0b1f44", fillOpacity: 0.94 }).addTo(radarMap).bindPopup(popupHtml);
-          else { radarMarkers[k.id].setLatLng([latNum, lngNum]); radarMarkers[k.id].setPopupContent(popupHtml); }
-          if (!radarPulseMarkers[k.id]) radarPulseMarkers[k.id] = L.marker([latNum, lngNum], { icon: L.divIcon({ className: "", html: `<div class="gmaps-radar-pulse"></div>`, iconSize: [0, 0] }), interactive: false }).addTo(radarMap);
-          else radarPulseMarkers[k.id].setLatLng([latNum, lngNum]);
+          const trailPts = recordRadarMovementTrail(k.id, latNum, lngNum);
+          if (trailPts.length > 1) {
+            if (!radarTrailLines[k.id]) {
+              radarTrailLines[k.id] = L.polyline(trailPts, { color: statusInfo.color, weight: 3, opacity: 0.85, dashArray: "5, 5" }).addTo(radarMap);
+            } else {
+              radarTrailLines[k.id].setLatLngs(trailPts);
+              radarTrailLines[k.id].setStyle({ color: statusInfo.color });
+            }
+          }
+
+          const popupHtml = `
+            <div style="font-size:12px;line-height:1.45;">
+              <strong>${escapeHtmlText(k.name)}</strong> (${escapeHtmlText(k.username)})<br/>
+              <span>Wilayah: ${escapeHtmlText(k.area)}</span><br/>
+              <span>Status: <strong style="color:${statusInfo.color};">${escapeHtmlText(statusInfo.label)}</strong> (${accLabel})</span><br/>
+              <span>Koordinat: ${latNum.toFixed(6)}, ${lngNum.toFixed(6)}</span><br/>
+              <span>Update: ${escapeHtmlText(timeLabel)}</span><br/>
+              <a href="${gmapsUrl}" target="_blank" rel="noopener">Buka Google Maps</a>
+            </div>
+          `;
+
+          const labeledPinIcon = L.divIcon({
+            className: "amp-korlap-pin-wrapper",
+            html: `
+              <div class="amp-korlap-pin-badge">
+                <span class="amp-korlap-pin-dot" style="background:${statusInfo.color};"></span>
+                <span class="amp-korlap-pin-label" style="border-color:${statusInfo.color};">${escapeHtmlText(k.name)}</span>
+              </div>
+            `,
+            iconSize: [145, 24],
+            iconAnchor: [11, 11]
+          });
+
+          if (!radarMarkers[k.id]) {
+            radarMarkers[k.id] = L.marker([latNum, lngNum], { icon: labeledPinIcon }).addTo(radarMap).bindPopup(popupHtml);
+          } else {
+            radarMarkers[k.id].setLatLng([latNum, lngNum]);
+            radarMarkers[k.id].setIcon(labeledPinIcon);
+            radarMarkers[k.id].setPopupContent(popupHtml);
+          }
+
+          if (!radarPulseMarkers[k.id]) {
+            radarPulseMarkers[k.id] = L.marker([latNum, lngNum], {
+              icon: L.divIcon({ className: "", html: `<div class="gmaps-radar-pulse" style="border-color:${statusInfo.color};"></div>`, iconSize: [0, 0] }),
+              interactive: false
+            }).addTo(radarMap);
+          } else {
+            radarPulseMarkers[k.id].setLatLng([latNum, lngNum]);
+          }
         }
       });
+
+      document.getElementById("kpiGpsLiveBadge").textContent = `${activeLiveCount} Live Aktif / ${korlaps.length} Korlap`;
+      const capEl = document.getElementById("korlapListCaption");
+      if (capEl) capEl.textContent = `Daftar titik koordinat terkini ${korlaps.length} Korlap (klik item untuk fokus di peta):`;
+
+      if (autoFitInitial && radarMap && bounds.length > 0 && !autoFollowKorlapId) {
+        setTimeout(() => {
+          if (radarMap) {
+            radarMap.invalidateSize();
+            radarMap.fitBounds(bounds, { padding: [30, 30], maxZoom: 12 });
+          }
+        }, 160);
+      }
     }
 
-    function focusSelectedKorlap() { const val = document.getElementById("radarFilterKorlap").value; if (val === "ALL") { autoFollowKorlapId = null; resetRadarView(); return; } autoFollowKorlapId = val; const gps = state.liveGpsByKorlap[val]; if (gps && radarMap) { radarMap.setView([gps.lat, gps.lng], 16); if (radarMarkers[val]) radarMarkers[val].openPopup(); } }
-    function fitAllLiveKorlap() { if (!radarMap) return; autoFollowKorlapId = null; const coords = getKorlapAccounts().map((k) => { const g = state.liveGpsByKorlap[k.id] || k; return [Number(g.lat), Number(g.lng)]; }); if (coords.length > 0) radarMap.fitBounds(coords, { padding: [30, 30] }); }
-    function resetRadarView() { autoFollowKorlapId = null; if (radarMap) radarMap.setView([-6.48, 107.02], 9); }
+    function focusSelectedKorlap() {
+      const val = document.getElementById("radarFilterKorlap").value;
+      if (val === "ALL") { autoFollowKorlapId = null; fitAllLiveKorlap(); return; }
+      autoFollowKorlapId = val;
+      const gps = state.liveGpsByKorlap[val];
+      if (gps && radarMap) {
+        radarMap.setView([Number(gps.lat), Number(gps.lng)], 16);
+        if (radarMarkers[val]) radarMarkers[val].openPopup();
+      }
+    }
+    function fitAllLiveKorlap() {
+      if (!radarMap) return;
+      autoFollowKorlapId = null;
+      const sel = document.getElementById("radarFilterKorlap");
+      if (sel) sel.value = "ALL";
+      const coords = getKorlapAccounts().map((k) => {
+        const g = state.liveGpsByKorlap[k.id] || k;
+        return [Number(g.lat), Number(g.lng)];
+      }).filter((c) => Number.isFinite(c[0]) && Number.isFinite(c[1]));
+      if (coords.length > 0) radarMap.fitBounds(coords, { padding: [30, 30], maxZoom: 12 });
+    }
+    function resetRadarView() {
+      autoFollowKorlapId = null;
+      const sel = document.getElementById("radarFilterKorlap");
+      if (sel) sel.value = "ALL";
+      if (radarMap) radarMap.setView([-6.48, 107.02], 9);
+    }
     function triggerLiveGpsOnce() {
-      const nowWib = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" }) + " WIB";
-      getKorlapAccounts().forEach((k) => { if (state.liveGpsByKorlap[k.id]) state.liveGpsByKorlap[k.id].updatedAt = nowWib; });
-      saveStateLocalOnly();
-      if (activeUser && isAdminUser(activeUser)) { updateRadarMarkersAndList(); fetchAllKorlapGpsFromSupabase(false); }
-      if (navigator.geolocation) navigator.geolocation.getCurrentPosition(applyDevicePosition, handleDeviceGeoError, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+      if (activeUser && isAdminUser(activeUser)) {
+        updateRadarMarkersAndList(false);
+        fetchAllKorlapGpsFromSupabase(false);
+      }
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(applyDevicePosition, handleDeviceGeoError, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+      }
     }
 
     async function resolveAddressFromCoords(lat, lng, fallbackText) {
@@ -3135,7 +3333,7 @@
       if (addrEl) addrEl.textContent = realAddress;
       if (timeEl) timeEl.textContent = nowWib;
       if (activeUser && !isAdminUser(activeUser)) {
-        state.liveGpsByKorlap[activeUser.id] = { lat, lng, accuracy: acc, address: realAddress, isRealDevice: true, updatedAt: nowWib, updatedAtMs: Date.now() };
+        state.liveGpsByKorlap[activeUser.id] = { lat, lng, accuracy: acc, address: realAddress, isRealDevice: true, isLiveSignal: true, updatedAt: nowWib, updatedAtMs: Date.now() };
         saveStateLocalOnly();
         const ownEl = document.getElementById("korlapOwnGpsStatus");
         if (ownEl) ownEl.textContent = `GPS Real (${activeUser.username}): ${lat.toFixed(6)}, ${lng.toFixed(6)} (±${acc}m) • ${nowWib}`;
@@ -3236,7 +3434,7 @@
       body.innerHTML = visible.length ? visible.map((j) => {
         const p = j.photos || {};
         const thumbs = [p.temuan ? `<img src="${p.temuan}" class="thumb-preview" title="Temuan" />` : `<span style="font-size:10px;color:#64748b;">T:-</span>`, p.before ? `<img src="${p.before}" class="thumb-preview" title="Before" />` : `<span style="font-size:10px;color:#64748b;">B:-</span>`, p.progress ? `<img src="${p.progress}" class="thumb-preview" title="Progress" />` : `<span style="font-size:10px;color:#64748b;">P:-</span>`, p.after ? `<img src="${p.after}" class="thumb-preview" title="After" />` : `<span style="font-size:10px;color:#64748b;">A:-</span>`].join(" ");
-        return `<tr><td><strong>${j.korlap}</strong><br/><small>${j.waktu}</small></td><td><strong>${j.area}</strong><br/>${j.uraian} (${j.sla})</td><td>${thumbs}</td><td>${j.ket}</td><td>${renderApprovalCell(j, `toggleApproveJob('${j.id}')`)}</td></tr>`;
+        return `<tr><td><strong>${escapeHtmlText(j.korlap)}</strong><br/><small>${escapeHtmlText(j.waktu)}</small></td><td><strong>${escapeHtmlText(j.area)}</strong><br/>${escapeHtmlText(j.uraian)} (${escapeHtmlText(j.sla)})</td><td>${thumbs}</td><td>${escapeHtmlText(j.ket)}</td><td>${renderApprovalCell(j, `toggleApproveJob('${j.id}')`)}</td></tr>`;
       }).join("") : `<tr><td colspan="5" style="text-align:center; padding:14px; color:#64748b;">Belum ada laporan pekerjaan.</td></tr>`;
     }
 
@@ -3350,7 +3548,7 @@
         if (prevCheckIn) durationLabel = computeWorkDurationLabel(prevCheckIn, { timestampMs: nowMs });
       }
       state.attendanceLogs.unshift({ id: "ABS-" + nowMs, tanggal, waktu, timestampMs: nowMs, absenType, durationLabel, korlapId: activeUser.id, korlapName: activeUser.name, area: activeUser.area, lat: Number(gps.lat), lng: Number(gps.lng), accLabel: `±${gps.accuracy || 15}m`, addressDetail: gps.address || activeUser.area, selfieDataUrl: capturedSelfieDataUrl });
-      if (!isAdminUser(activeUser)) state.liveGpsByKorlap[activeUser.id] = { lat: Number(gps.lat), lng: Number(gps.lng), accuracy: gps.accuracy || 15, address: gps.address || activeUser.area, isRealDevice: true, updatedAt: waktu + ":00", updatedAtMs: nowMs };
+      if (!isAdminUser(activeUser)) state.liveGpsByKorlap[activeUser.id] = { lat: Number(gps.lat), lng: Number(gps.lng), accuracy: gps.accuracy || 15, address: gps.address || activeUser.area, isRealDevice: true, isLiveSignal: true, updatedAt: waktu + ":00", updatedAtMs: nowMs };
       saveState(); updateTodayAttendanceSummary();
       if (!isAdminUser(activeUser)) {
         await pushKorlapGpsToSupabase(state.liveGpsByKorlap[activeUser.id], true);
@@ -3439,7 +3637,7 @@
       body.innerHTML = list.length ? list.map((f) => {
         const cls = f.status === "Selesai" ? "st-selesai" : (f.status === "Kendala" ? "st-kendala" : "st-rencana");
         const photoHtml = f.photoDataUrl ? `<img src="${f.photoDataUrl}" class="thumb-preview" alt="Foto Kejadian" />` : `<span style="font-size:10px;color:#64748b;">-</span>`;
-        return `<tr><td>${f.tgl}<br/><small>${f.korlapName || f.pic}</small></td><td><strong>${f.lokasi}</strong><br/>${f.temuan}</td><td>${photoHtml}</td><td><span class="status-chip ${cls}">${f.status}</span><br/><small>${f.catatan || "-"}</small></td><td>${renderApprovalCell(f, `toggleApproveFinding('${f.id}')`)}</td></tr>`;
+        return `<tr><td>${escapeHtmlText(f.tgl)}<br/><small>${escapeHtmlText(f.korlapName || f.pic)}</small></td><td><strong>${escapeHtmlText(f.lokasi)}</strong><br/>${escapeHtmlText(f.temuan)}</td><td>${photoHtml}</td><td><span class="status-chip ${cls}">${escapeHtmlText(f.status)}</span><br/><small>${escapeHtmlText(f.catatan || "-")}</small></td><td>${renderApprovalCell(f, `toggleApproveFinding('${f.id}')`)}</td></tr>`;
       }).join("") : `<tr><td colspan="5" style="text-align:center; padding:14px; color:#64748b;">Belum ada catatan temuan.</td></tr>`;
     }
 
@@ -3883,6 +4081,7 @@
         accuracy: entry.accuracy,
         address: entry.address,
         isRealDevice: true,
+        isLiveSignal: true,
         updatedAt: waktu,
         updatedAtMs: nowMs
       };
